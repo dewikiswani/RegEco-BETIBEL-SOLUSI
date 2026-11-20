@@ -117,16 +117,16 @@ LASLahan <- read_excel("LAS_Lahan.xlsx",
 
 populasiPenduduk <- read_excel("populasiPenduduk.xlsx", col_names = TRUE)
 
-# SType1 <- read_excel("SType1.xlsx",
-#                      sheet = "SType1",
-#                      col_names = TRUE)
-# SType2 <- read_excel("SType2.xlsx",
-#                      sheet = "SType2",
-#                      col_names = TRUE)
-# SType3 <- read_excel("SType3.xlsx",
-#                      sheet = "SType3",
-#                      col_names = TRUE)
-# 
+SType1 <- read_excel("SType1.xlsx",
+                     sheet = "SType1",
+                     col_names = TRUE)
+SType2 <- read_excel("SType2.xlsx",
+                     sheet = "SType2",
+                     col_names = TRUE)
+SType3 <- read_excel("SType3.xlsx",
+                     sheet = "SType3",
+                     col_names = TRUE)
+
 
 
 # populasiPendudukPesisir <- read_excel("populasiPesisir.xlsx", col_names = TRUE)
@@ -161,7 +161,7 @@ tahunSimulasi <- 2026:2045
 rangeTahun <- 2025:2045
 tahunDasar <- "2025"
 idFDThDasar <- "FD2025"
-# kolomSType3 <- (which(toupper(trimws(names(SType3))) == "TO") + 1):ncol(SType3) # Kolom tahun simulasi (setelah COLUMN, FROM, TO)
+kolomSType3 <- (which(toupper(trimws(names(SType3))) == "TO") + 1):ncol(SType3) # Kolom tahun simulasi (setelah COLUMN, FROM, TO)
 
 
 # marker sektor Constrained dan Unconstrained
@@ -252,7 +252,7 @@ Analisis keterkaitan sektor digunakan untuk mengetahui seberapa kuat interaksi a
 
 Klasifikasi sektor dalam diagram dilakukan berdasarkan Indeks Daya Penyebaran (backward linkage) dan Indeks Derajat Kepekaan (forward linkage), dengan nilai 1,00 sebagai threshold yang merepresentasikan rata-rata keterkaitan antarsektor. Dengan demikian, sektor dengan nilai indeks lebih dari 1 menunjukkan keterkaitan yang berada di atas rata-rata, sedangkan nilai kurang dari 1 menunjukkan keterkaitan yang berada di bawah rata-rata.
 
-```{r, linkage, echo = FALSE, warning=FALSE}
+```{r, linkage, echo = FALSE, warning=FALSE, fig.width=16, fig.height=9, out.width="100%"}
 # ==============================================================================
 # MENGHITUNG Backward dan Forward Linkage
 # ==============================================================================
@@ -332,6 +332,86 @@ p_linkagePendek <- ggplot(tabel_kuadran, aes(x = ITBL, y = ITFL, label = NamaPen
 
 # Tampilkan Plot
 p_linkagePendek
+
+# 4. VISUALISASI DIAGRAM KUADRAN (MENGGUNAKAN LABELS = NamaPendek)
+# Memastikan urutan Kuadran konsisten untuk pewarnaan dan legend
+tabel_kuadran$Kuadran <- factor(tabel_kuadran$Kuadran, levels = c(
+  "K1 (BL Tinggi, FL Tinggi)",
+  "K2 (BL Tinggi, FL Rendah)",
+  "K3 (BL Rendah, FL Tinggi)",
+  "K4 (BL Rendah, FL Rendah)"
+))
+
+p_linkagePendekLengkap <- ggplot(tabel_kuadran, aes(x = ITBL, y = ITFL, label = NamaPendek)) +
+  
+  # Garis Threshold Indeks = 1.00
+  geom_hline(yintercept = 1, linetype = "dashed", color = "#D32F2F", linewidth = 0.8) +
+  geom_vline(xintercept = 1, linetype = "dashed", color = "#D32F2F", linewidth = 0.8) +
+  
+  # Titik Scatter Plot dengan Pemetaan Warna dan Bentuk (Shape)
+  geom_point(aes(color = Kuadran, shape = Kuadran), size = 3.5, alpha = 0.9) +
+  
+  # Label Teks Menggunakan ggrepel agar persis seperti Excel
+  geom_text_repel(
+    size = 3.5,
+    fontface = "bold",
+    color = "black",
+    max.overlaps = Inf,          # Memaksa agar tidak ada label yang disembunyikan
+    box.padding = 0.6,           # Jarak antar label
+    point.padding = 0.4,         # Jarak label dari titik
+    segment.color = "gray50",    # Warna garis penunjuk
+    segment.size = 0.5,          # Ketebalan garis penunjuk
+    min.segment.length = 0       # Memaksa garis penunjuk selalu muncul
+  ) +
+  
+  # Kustomisasi Warna sesuai gambar Excel referensi
+  scale_color_manual(
+    name = NULL,
+    values = c(
+      "K1 (BL Tinggi, FL Tinggi)" = "#E53935", # Merah
+      "K2 (BL Tinggi, FL Rendah)" = "#00B050", # Hijau
+      "K3 (BL Rendah, FL Tinggi)" = "#1976D2", # Biru
+      "K4 (BL Rendah, FL Rendah)" = "#FFC000"  # Oranye/Kuning Emas
+    )
+  ) +
+  
+  # Kustomisasi Bentuk Titik (Shape) sesuai gambar Excel referensi
+  scale_shape_manual(
+    name = NULL,
+    values = c(
+      "K1 (BL Tinggi, FL Tinggi)" = 16, # Lingkaran (Circle)
+      "K2 (BL Tinggi, FL Rendah)" = 15, # Persegi (Square)
+      "K3 (BL Rendah, FL Tinggi)" = 17, # Segitiga (Triangle)
+      "K4 (BL Rendah, FL Rendah)" = 18  # Belah Ketupat (Diamond)
+    )
+  ) +
+  
+  # Mengunci batas kanvas (Sesuaikan angka xlim dan ylim ini berdasarkan data Anda)
+  # Menggunakan coord_cartesian mencegah hilangnya data outlier seperti sektor "PB"
+  coord_cartesian(xlim = c(0.75, 1.45), ylim = c(0.70, 1.45)) +
+  scale_x_continuous(breaks = seq(0.7, 1.5, by = 0.1)) +
+  scale_y_continuous(breaks = seq(0.7, 1.5, by = 0.1)) +
+  
+  labs(
+    title = "Diagram Kuadran Backward & Forward Linkage Sektor Ekonomi",
+    subtitle = "Garis Merah Putus-putus Menunjukkan Batas Indeks = 1.00",
+    x = "Indeks Total Backward Linkage (ITBL)",
+    y = "Indeks Total Forward Linkage (ITFL)"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5, size = 18, color = "gray20"),
+    plot.subtitle = element_text(hjust = 0.5, size = 12, color = "gray40", margin = margin(b = 15)),
+    legend.position = "bottom",
+    legend.direction = "horizontal",
+    legend.text = element_text(size = 11, face = "bold"),
+    panel.border = element_rect(color = "gray80", fill = NA), # Menambahkan bingkai kotak luar
+    panel.grid.major = element_line(color = "gray90"),
+    panel.grid.minor = element_blank()
+  )
+
+# Tampilkan Plot
+p_linkagePendekLengkap
 
 # ==============================================================================
 # ANALISIS LINKAGE BERDASARKAN KATEGORI SEKTOR MAKRO (KSM)
@@ -903,6 +983,7 @@ n_tahun    <- thAkhir - thDasar  # 20 tahun untuk perhitungan CAGR
 # 1. TABEL PDRB BAU & EXPORT EXCEL
 # ==============================================================================
 final_pdrb <- plot_df
+write_xlsx(final_pdrb, "Final_PDRB_BAU_BETIBEL.xlsx")
 
 # Cetak Tabel PDRB BAU
 knitr::kable(
@@ -1272,6 +1353,9 @@ df_rerata_ITFL <- data.frame(
   ITFL_BAU = rep(itfl_bau_sda, length(rangeTahun))
 )
 
+# Export File Excel
+write_xlsx(df_rerata_ITFL, "Final_Keterkaitan_Sektor_BAU_BETIBEL.xlsx")
+
 val_awal_itfl  <- df_rerata_ITFL$ITFL_BAU[df_rerata_ITFL$Tahun == thDasar]
 val_akhir_itfl <- df_rerata_ITFL$ITFL_BAU[df_rerata_ITFL$Tahun == thAkhir]
 lbl_awal_itfl  <- comma(round(val_awal_itfl, 4), big.mark = ".", decimal.mark = ",")
@@ -1620,1605 +1704,1542 @@ print(p_bar_cagr_ksm)
 ```
 
 ## IMLaS 1,2,3 
-<!-- ## Simulation BAU -->
+## Simulation BAU
 
-<!-- ### Definisi -->
+### Definisi
 
-<!-- Skenario ini merupakan proyeksi kondisi ekonomi dan lingkungan yang berjalan tanpa adanya intervensi kebijakan baru atau perubahan signifikan dalam tata kelola sumber daya hingga tahun 2045. -->
+Skenario ini merupakan proyeksi kondisi ekonomi dan lingkungan yang berjalan tanpa adanya intervensi kebijakan baru atau perubahan signifikan dalam tata kelola sumber daya hingga tahun 2045.
 
-<!-- ### Asumsi -->
+### Asumsi
 
-<!-- Proyeksi perubahan penggunaan lahan dimodelkan dengan mengacu pada data historis tahun 2019 sampai tahun 2025. Pertumbuhan ekonomi sektor non-LaS diproyeksikan dengan rerata pertumbuhan ekonomi 10 tahun terakhir -->
+Proyeksi perubahan penggunaan lahan dimodelkan dengan mengacu pada data historis tahun 2019 sampai tahun 2025. Pertumbuhan ekonomi sektor non-LaS diproyeksikan dengan rerata pertumbuhan ekonomi 10 tahun terakhir
 
-<!-- ```{r, bau, echo = FALSE, warning=FALSE} -->
+```{r, bau, echo = FALSE, warning=FALSE}
 
-<!-- ## Ekstrak vector rerata pertumbuhan sektor unconstrained -->
+## Ekstrak vector rerata pertumbuhan sektor unconstrained
 
-<!-- rate <- DeskripsiSektor$RateUnconstrained -->
+rate <- DeskripsiSektor$RateUnconstrained
 
-<!-- ## Buat matrix untuk menyimpan hasil -->
+## Buat matrix untuk menyimpan hasil
 
-<!-- all_steps <- matrix(NA, nrow = jml_sektor, ncol = nThSimulasi) -->
+all_steps <- matrix(NA, nrow = jml_sektor, ncol = nThSimulasi)
 
-<!-- current_val <- fd -->
+current_val <- fd
 
-<!-- ## Loop untuk menghitung FD scenario -->
+## Loop untuk menghitung FD scenario
 
-<!-- for (i in 1:nThSimulasi) { -->
+for (i in 1:nThSimulasi) {
 
-<!--   current_val <- ((current_val * rate) + current_val) * Unconstrained -->
+  current_val <- ((current_val * rate) + current_val) * Unconstrained
 
-<!--   all_steps[, i] <- current_val  # Store result in column 'i' -->
+  all_steps[, i] <- current_val  # Store result in column 'i'
 
-<!-- } -->
+}
 
-<!-- ## Memberikan nama kolom pada hasil perhitungan FD scenario -->
+## Memberikan nama kolom pada hasil perhitungan FD scenario
 
-<!-- colnames(all_steps) <- paste0("FD", tahunSimulasi) -->
+colnames(all_steps) <- paste0("FD", tahunSimulasi)
 
-<!-- # add FD2025 into the new matrix -->
+# add FD2025 into the new matrix
 
-<!-- fd_BAU_uncon <- all_steps -->
+fd_BAU_uncon <- all_steps
 
-<!-- fd_BAU2025 <- fd * Unconstrained -->
+fd_BAU2025 <- fd * Unconstrained
 
-<!-- fd_BAU_uncon <- cbind(fd_BAU2025, fd_BAU_uncon) -->
+fd_BAU_uncon <- cbind(fd_BAU2025, fd_BAU_uncon)
 
-<!-- colnames(fd_BAU_uncon)[1] <- idFDThDasar -->
+colnames(fd_BAU_uncon)[1] <- idFDThDasar
 
-<!-- # Extract data luasan tutupan lahan dari hasil simulasi BAU -->
+# Extract data luasan tutupan lahan dari hasil simulasi BAU
 
-<!-- BAUArea <- as.matrix(BAULahan[, (ncol(BAULahan) - nThSimulasi):ncol(BAULahan)]) -->
+BAUArea <- as.matrix(BAULahan[, (ncol(BAULahan) - nThSimulasi):ncol(BAULahan)])
 
-<!-- storage.mode(BAUArea) <- "double" -->
+storage.mode(BAUArea) <- "double"
 
-<!-- # Persiapkan data LDM dan LPC -->
+# Persiapkan data LDM dan LPC
 
-<!-- LDM_matrix    <- as.matrix(LDM_matrix) -->
+LDM_matrix    <- as.matrix(LDM_matrix)
 
-<!-- LPC           <- as.numeric(LPC) -->
+LPC           <- as.numeric(LPC)
 
-<!-- Unconstrained <- as.numeric(Unconstrained) -->
+Unconstrained <- as.numeric(Unconstrained)
 
-<!-- num_rows <- nrow(LDM_matrix) -->
+num_rows <- nrow(LDM_matrix)
 
-<!-- num_cols <- ncol(BAUArea) -->
+num_cols <- ncol(BAUArea)
 
-<!-- # Loop untuk menghitung total area sektor dan Final Demand BAU -->
+# Loop untuk menghitung total area sektor dan Final Demand BAU
 
-<!-- final_results <- matrix(NA, nrow = nrow(LDM_matrix), ncol = ncol(BAUArea)) -->
+final_results <- matrix(NA, nrow = nrow(LDM_matrix), ncol = ncol(BAUArea))
 
-<!-- for (i in 1:ncol(BAUArea)) { -->
+for (i in 1:ncol(BAUArea)) {
 
-<!--   r_sums <- as.vector(LDM_matrix %*% BAUArea[, i]) -->
+  r_sums <- as.vector(LDM_matrix %*% BAUArea[, i])
 
-<!--   step_res <- r_sums * LPC * Constrained -->
+  step_res <- r_sums * LPC * Constrained
 
-<!--   final_results[, i] <- r_sums * LPC * Constrained -->
+  final_results[, i] <- r_sums * LPC * Constrained
 
-<!--   # Replace NaN before saving -->
+  # Replace NaN before saving
 
-<!--   step_res[is.nan(step_res)] <- 0 -->
+  step_res[is.nan(step_res)] <- 0
 
-<!--   final_results[, i] <- step_res -->
+  final_results[, i] <- step_res
 
-<!-- } -->
+}
 
-<!-- # buat tabel FD keseluruhan BAU -->
+# buat tabel FD keseluruhan BAU
 
-<!-- colnames(final_results) <- colnames(BAUArea) -->
+colnames(final_results) <- colnames(BAUArea)
 
-<!-- fd_BAU_con <- final_results -->
+fd_BAU_con <- final_results
 
-<!-- fd_BAU <- fd_BAU_con + fd_BAU_uncon -->
+fd_BAU <- fd_BAU_con + fd_BAU_uncon
 
-<!-- # Loop untuk menghitung total PDRB hasil simulasi BAU -->
+# Loop untuk menghitung total PDRB hasil simulasi BAU
 
-<!-- final_results <- matrix(NA, nrow = nrow(fd_BAU), ncol = ncol(fd_BAU)) -->
+final_results <- matrix(NA, nrow = nrow(fd_BAU), ncol = ncol(fd_BAU))
 
-<!-- for (i in 1:ncol(fd_BAU)) { -->
+for (i in 1:ncol(fd_BAU)) {
 
-<!--   r_sums <- as.vector(Leontief_Inverse %*% fd_BAU[, i]) -->
+  r_sums <- as.vector(Leontief_Inverse %*% fd_BAU[, i])
 
-<!--   step_res <- r_sums -->
+  step_res <- r_sums
 
-<!--   final_results[, i] <- r_sums * ntbProp -->
+  final_results[, i] <- r_sums * ntbProp
 
-<!--   # Replace NaN before saving -->
+  # Replace NaN before saving
 
-<!--   final_results[is.nan(final_results)] <- 0 -->
+  final_results[is.nan(final_results)] <- 0
 
-<!--   #final_results[, i] <- step_res -->
+  #final_results[, i] <- step_res
 
-<!-- } -->
+}
 
-<!-- # buat tabel FD keseluruhan PDRB BAU -->
+# buat tabel FD keseluruhan PDRB BAU
 
-<!-- colnames(final_results) <- colnames(BAUArea) -->
+colnames(final_results) <- colnames(BAUArea)
 
-<!-- pdrb_BAU <- final_results -->
+pdrb_BAU <- final_results
 
-<!-- pdrb_BAU_total <- colSums(pdrb_BAU) -->
+pdrb_BAU_total <- colSums(pdrb_BAU)
 
-<!-- ##Simulation LAS-1 -->
+##Simulation LAS-1
 
-<!-- # Extract data luasan tutupan lahan dari hasil simulasi BAU -->
+# Extract data luasan tutupan lahan dari hasil simulasi BAU
 
-<!-- LASArea <- as.matrix(LASLahan[, (ncol(LASLahan) - nThSimulasi):ncol(LASLahan)]) -->
+LASArea <- as.matrix(LASLahan[, (ncol(LASLahan) - nThSimulasi):ncol(LASLahan)])
 
-<!-- storage.mode(LASArea) <- "double" -->
+storage.mode(LASArea) <- "double"
 
-<!-- # Loop untuk menghitung total area sektor dan Final Demand LAS -->
+# Loop untuk menghitung total area sektor dan Final Demand LAS
 
-<!-- final_results <- matrix(NA, nrow = nrow(LDM_matrix), ncol = ncol(LASArea)) -->
+final_results <- matrix(NA, nrow = nrow(LDM_matrix), ncol = ncol(LASArea))
 
-<!-- for (i in 1:ncol(LASArea)) { -->
+for (i in 1:ncol(LASArea)) {
 
-<!--   r_sums <- as.vector(LDM_matrix %*% LASArea[, i]) -->
+  r_sums <- as.vector(LDM_matrix %*% LASArea[, i])
 
-<!--   step_res <- r_sums * LPC * Constrained -->
+  step_res <- r_sums * LPC * Constrained
 
-<!--   final_results[, i] <- r_sums * LPC * Constrained -->
+  final_results[, i] <- r_sums * LPC * Constrained
 
-<!--   # Replace NaN before saving -->
+  # Replace NaN before saving
 
-<!--   step_res[is.nan(step_res)] <- 0 -->
+  step_res[is.nan(step_res)] <- 0
 
-<!--   final_results[, i] <- step_res -->
+  final_results[, i] <- step_res
 
-<!-- } -->
+}
 
-<!-- # buat tabel FD keseluruhan LAS -->
+# buat tabel FD keseluruhan LAS
 
-<!-- colnames(final_results) <- colnames(LASArea) -->
+colnames(final_results) <- colnames(LASArea)
 
-<!-- fd_LAS_con <- final_results -->
+fd_LAS_con <- final_results
 
-<!-- fd_LAS <- fd_LAS_con + fd_BAU_uncon -->
+fd_LAS <- fd_LAS_con + fd_BAU_uncon
 
-<!-- # Loop untuk menghitung total PDRB hasil simulasi LAS -->
+# Loop untuk menghitung total PDRB hasil simulasi LAS
 
-<!-- final_results <- matrix(NA, nrow = nrow(fd_LAS), ncol = ncol(fd_LAS)) -->
+final_results <- matrix(NA, nrow = nrow(fd_LAS), ncol = ncol(fd_LAS))
 
-<!-- for (i in 1:ncol(fd_LAS)) { -->
+for (i in 1:ncol(fd_LAS)) {
 
-<!--   r_sums <- as.vector(Leontief_Inverse %*% fd_LAS[, i]) -->
+  r_sums <- as.vector(Leontief_Inverse %*% fd_LAS[, i])
 
-<!--   step_res <- r_sums -->
+  step_res <- r_sums
 
-<!--   final_results[, i] <- r_sums * ntbProp -->
+  final_results[, i] <- r_sums * ntbProp
 
-<!--   # Replace NaN before saving -->
+  # Replace NaN before saving
 
-<!--   final_results[is.nan(final_results)] <- 0 -->
+  final_results[is.nan(final_results)] <- 0
 
-<!--   #final_results[, i] <- step_res -->
+  #final_results[, i] <- step_res
 
-<!-- } -->
+}
 
-<!-- # buat tabel FD keseluruhan PDRB BAU -->
+# buat tabel FD keseluruhan PDRB BAU
 
-<!-- colnames(final_results) <- colnames(LASArea) -->
+colnames(final_results) <- colnames(LASArea)
 
-<!-- pdrb_LAS1 <- final_results -->
+pdrb_LAS1 <- final_results
 
-<!-- pdrb_LAS1_total <- colSums(pdrb_LAS1) -->
+pdrb_LAS1_total <- colSums(pdrb_LAS1)
 
-<!-- ``` -->
+```
 
-<!-- ## Simulation LAS-1 -->
+## Simulation LAS-1
 
-<!-- ### Definisi -->
+### Definisi
 
-<!-- Skenario ini menerapkan prinsip integrasi pengelolaan ruang darat laut yang tertuang pada Strategi-1 melalui Alokasi dan pengelolaan ruang darat-laut dan DAS berkelanjutan. -->
+Skenario ini menerapkan prinsip integrasi pengelolaan ruang darat laut yang tertuang pada Strategi-1 melalui Alokasi dan pengelolaan ruang darat-laut dan DAS berkelanjutan.
 
-<!-- ### Asumsi -->
+### Asumsi
 
-<!-- Proyeksi perubahan penggunaan lahan dan pemanfaatan ruang perairan memasukkan unsur perlindungan ekosistem penting, kesesuaian lahan, akses lahan dengan skema perhutanan sosial dan tata ruang. Proyeksi pertumbuhan ekonomi sektor lahan dihitung berdasarkan Koefisien Kebutuhan Lahan 2025-2045 dan tabel Input-Output -->
+Proyeksi perubahan penggunaan lahan dan pemanfaatan ruang perairan memasukkan unsur perlindungan ekosistem penting, kesesuaian lahan, akses lahan dengan skema perhutanan sosial dan tata ruang. Proyeksi pertumbuhan ekonomi sektor lahan dihitung berdasarkan Koefisien Kebutuhan Lahan 2025-2045 dan tabel Input-Output
 
-<!-- ```{r, imlas1, echo = FALSE, warning=FALSE} -->
+```{r, imlas1, echo = FALSE, warning=FALSE}
 
-<!-- # Loop untuk menghitung total area sektor dan Final Demand LAS dan SType1 -->
+# Loop untuk menghitung total area sektor dan Final Demand LAS dan SType1
 
-<!-- final_results <- matrix(NA, nrow = nrow(LDM_matrix), ncol = ncol(LASArea)) -->
+final_results <- matrix(NA, nrow = nrow(LDM_matrix), ncol = ncol(LASArea))
 
-<!-- SType1 <- as.matrix(SType1[,]) -->
+SType1 <- as.matrix(SType1[,])
 
-<!-- storage.mode(SType1) <- "double" -->
+storage.mode(SType1) <- "double"
 
-<!-- # menghitung land requirement coeff (LRC) dan land productivity coeff (LPC) -->
+# menghitung land requirement coeff (LRC) dan land productivity coeff (LPC)
 
-<!-- Lahan2025 <- LASLahan[tahunDasar] -->
+Lahan2025 <- LASLahan[tahunDasar]
 
-<!-- Lahan2025 <- unlist(Lahan2025) -->
+Lahan2025 <- unlist(Lahan2025)
 
-<!-- Lahan2025_diag <- diag(Lahan2025) -->
+Lahan2025_diag <- diag(Lahan2025)
 
-<!-- LDM_matrix <- as.matrix(SType1[,]) -->
+LDM_matrix <- as.matrix(SType1[,])
 
-<!-- storage.mode(LDM_matrix) <- "double" -->
+storage.mode(LDM_matrix) <- "double"
 
-<!-- LR_matrix   <- LDM_matrix %*% Lahan2025_diag -->
+LR_matrix   <- LDM_matrix %*% Lahan2025_diag
 
-<!-- LR <- rowSums(LR_matrix, na.rm = TRUE) -->
+LR <- rowSums(LR_matrix, na.rm = TRUE)
 
-<!-- LRC <- LR/fd -->
+LRC <- LR/fd
 
-<!-- LPC <- 1/LRC -->
+LPC <- 1/LRC
 
-<!-- LPC <- as.numeric(LPC) -->
+LPC <- as.numeric(LPC)
 
-<!-- for (i in 1:ncol(LASArea)) { -->
+for (i in 1:ncol(LASArea)) {
 
-<!--   r_sums <- as.vector(SType1 %*% LASArea[, i]) -->
+  r_sums <- as.vector(SType1 %*% LASArea[, i])
 
-<!--   step_res <- r_sums * LPC * Constrained -->
+  step_res <- r_sums * LPC * Constrained
 
-<!--   final_results[, i] <- r_sums * LPC * Constrained -->
+  final_results[, i] <- r_sums * LPC * Constrained
 
-<!--   # Replace NaN before saving -->
+  # Replace NaN before saving
 
-<!--   step_res[is.nan(step_res)] <- 0 -->
+  step_res[is.nan(step_res)] <- 0
 
-<!--   final_results[, i] <- step_res -->
+  final_results[, i] <- step_res
 
-<!-- } -->
+}
 
-<!-- # buat tabel FD keseluruhan LAS -->
+# buat tabel FD keseluruhan LAS
 
-<!-- colnames(final_results) <- colnames(LASArea) -->
+colnames(final_results) <- colnames(LASArea)
 
-<!-- fd_LAS_con <- final_results -->
+fd_LAS_con <- final_results
 
-<!-- fd_LAS <- fd_LAS_con + fd_BAU_uncon -->
+fd_LAS <- fd_LAS_con + fd_BAU_uncon
 
-<!-- # Loop untuk menghitung total PDRB hasil simulasi LAS -->
+# Loop untuk menghitung total PDRB hasil simulasi LAS
 
-<!-- final_results <- matrix(NA, nrow = nrow(fd_LAS), ncol = ncol(fd_LAS)) -->
+final_results <- matrix(NA, nrow = nrow(fd_LAS), ncol = ncol(fd_LAS))
 
-<!-- for (i in 1:ncol(fd_LAS)) { -->
+for (i in 1:ncol(fd_LAS)) {
 
-<!--   r_sums <- as.vector(Leontief_Inverse %*% fd_LAS[, i]) -->
+  r_sums <- as.vector(Leontief_Inverse %*% fd_LAS[, i])
 
-<!--   step_res <- r_sums -->
+  step_res <- r_sums
 
-<!--   final_results[, i] <- r_sums * ntbProp -->
+  final_results[, i] <- r_sums * ntbProp
 
-<!--   # Replace NaN before saving -->
+  # Replace NaN before saving
 
-<!--   final_results[is.nan(final_results)] <- 0 -->
+  final_results[is.nan(final_results)] <- 0
 
-<!--   #final_results[, i] <- step_res -->
+  #final_results[, i] <- step_res
 
-<!-- } -->
+}
 
-<!-- # buat tabel FD keseluruhan PDRB BAU -->
+# buat tabel FD keseluruhan PDRB BAU
 
-<!-- colnames(final_results) <- colnames(LASArea) -->
+colnames(final_results) <- colnames(LASArea)
 
-<!-- pdrb_LAS1B <- final_results -->
+pdrb_LAS1B <- final_results
 
-<!-- pdrb_LAS1B_total <- colSums(pdrb_LAS1B) -->
+pdrb_LAS1B_total <- colSums(pdrb_LAS1B)
 
-<!-- ``` -->
+```
 
-<!-- ## Simulation LAS-1+2 -->
+## Simulation LAS-1+2
 
-<!-- ### Definisi -->
+### Definisi
 
-<!-- Pengembangan dari IMLaS-1 dengan memasukkan peningkatan produktivitas komoditas strategi seperti padi, jagung, kacang-kacangan, umbi-umbian, sayuran, buah-buahan, kelapa, kakao, kopi, cengkeh, unggas, produk peternakan lainnya dan budidaya ikan pada Strategi-2 yang dicapai melalui praktik pertanian dan perikanan yang baik. -->
+Pengembangan dari IMLaS-1 dengan memasukkan peningkatan produktivitas komoditas strategi seperti padi, jagung, kacang-kacangan, umbi-umbian, sayuran, buah-buahan, kelapa, kakao, kopi, cengkeh, unggas, produk peternakan lainnya dan budidaya ikan pada Strategi-2 yang dicapai melalui praktik pertanian dan perikanan yang baik.
 
-<!-- ### Asumsi -->
+### Asumsi
 
-<!-- Seluruh asumsi pada IMLaS-1, dipadukan dengan peningkatan produktivitas melalui penerapan praktik budidaya yang baik, dan perbaikan harga melalui rantai pasok serta pemasaran yang diperkuat. Pada akhir periode simulasi, diasumsikan lebih dari 85% area sektor komoditas strategis sudah menerapkan praktik budidaya dan rantai nilai yang baik -->
+Seluruh asumsi pada IMLaS-1, dipadukan dengan peningkatan produktivitas melalui penerapan praktik budidaya yang baik, dan perbaikan harga melalui rantai pasok serta pemasaran yang diperkuat. Pada akhir periode simulasi, diasumsikan lebih dari 85% area sektor komoditas strategis sudah menerapkan praktik budidaya dan rantai nilai yang baik
 
-<!-- ```{r, imlas2, echo = FALSE, warning=FALSE} -->
+```{r, imlas2, echo = FALSE, warning=FALSE}
 
-<!-- # Loop untuk menghitung total area sektor dan Final Demand LAS dan SType1 -->
+# Loop untuk menghitung total area sektor dan Final Demand LAS dan SType1
 
-<!-- final_results <- matrix(NA, nrow = nrow(LDM_matrix), ncol = ncol(LASArea)) -->
+final_results <- matrix(NA, nrow = nrow(LDM_matrix), ncol = ncol(LASArea))
 
-<!-- SType2 <- as.matrix(SType2) + 1 -->
+SType2 <- as.matrix(SType2) + 1
 
-<!-- storage.mode(SType2) <- "double" -->
+storage.mode(SType2) <- "double"
 
-<!-- for (i in 1:ncol(LASArea)) { -->
+for (i in 1:ncol(LASArea)) {
 
-<!--   r_sums <- as.vector(SType1 %*% LASArea[, i]) -->
+  r_sums <- as.vector(SType1 %*% LASArea[, i])
 
-<!--   step_res <- r_sums * LPC * SType2[, i] * Constrained -->
+  step_res <- r_sums * LPC * SType2[, i] * Constrained
 
-<!--   final_results[, i] <- r_sums * LPC * SType2[, i] * Constrained -->
+  final_results[, i] <- r_sums * LPC * SType2[, i] * Constrained
 
-<!--   # Replace NaN before saving -->
+  # Replace NaN before saving
 
-<!--   step_res[is.nan(step_res)] <- 0 -->
+  step_res[is.nan(step_res)] <- 0
 
-<!--   final_results[, i] <- step_res -->
+  final_results[, i] <- step_res
 
-<!-- } -->
+}
 
-<!-- # buat tabel FD keseluruhan LAS -->
+# buat tabel FD keseluruhan LAS
 
-<!-- colnames(final_results) <- colnames(LASArea) -->
+colnames(final_results) <- colnames(LASArea)
 
-<!-- fd_LAS_con <- final_results -->
+fd_LAS_con <- final_results
 
-<!-- fd_LAS <- fd_LAS_con + fd_BAU_uncon -->
+fd_LAS <- fd_LAS_con + fd_BAU_uncon
 
-<!-- # Loop untuk menghitung total PDRB hasil simulasi LAS 1+2 -->
+# Loop untuk menghitung total PDRB hasil simulasi LAS 1+2
 
-<!-- final_results <- matrix(NA, nrow = nrow(fd_LAS), ncol = ncol(fd_LAS)) -->
+final_results <- matrix(NA, nrow = nrow(fd_LAS), ncol = ncol(fd_LAS))
 
-<!-- for (i in 1:ncol(fd_LAS)) { -->
+for (i in 1:ncol(fd_LAS)) {
 
-<!--   r_sums <- as.vector(Leontief_Inverse %*% fd_LAS[, i]) -->
+  r_sums <- as.vector(Leontief_Inverse %*% fd_LAS[, i])
 
-<!--   step_res <- r_sums -->
+  step_res <- r_sums
 
-<!--   final_results[, i] <- r_sums * ntbProp -->
+  final_results[, i] <- r_sums * ntbProp
 
-<!--   # Replace NaN before saving -->
+  # Replace NaN before saving
 
-<!--   final_results[is.nan(final_results)] <- 0 -->
+  final_results[is.nan(final_results)] <- 0
 
-<!--   #final_results[, i] <- step_res -->
+  #final_results[, i] <- step_res
 
-<!-- } -->
+}
 
-<!-- # buat tabel FD keseluruhan PDRB BAU -->
+# buat tabel FD keseluruhan PDRB BAU
 
-<!-- colnames(final_results) <- colnames(LASArea) -->
+colnames(final_results) <- colnames(LASArea)
 
-<!-- pdrb_LAS12 <- final_results -->
+pdrb_LAS12 <- final_results
 
-<!-- pdrb_LAS12_total <- colSums(pdrb_LAS12) -->
+pdrb_LAS12_total <- colSums(pdrb_LAS12)
 
-<!-- ``` -->
+```
 
-<!-- ## Simulation LAS-1+2+3 -->
+## Simulation LAS-1+2+3
 
-<!-- ### Definisi -->
+### Definisi
 
-<!-- Pengembangan dari IMLaS-2 dengan menambahkan penguatan rantai nilai komoditas strategis pada Strategi-2 melalui hilirisasi produk dan peningkatan investasi. -->
+Pengembangan dari IMLaS-2 dengan menambahkan penguatan rantai nilai komoditas strategis pada Strategi-2 melalui hilirisasi produk dan peningkatan investasi.
 
-<!-- ### Asumsi -->
+### Asumsi
 
-<!-- Seluruh asumsi pada IMLaS2, dipadukan dengan upaya mengurangi ekspor bahan mentah, yang kemudian dialihkan pada proses hilirisasi melalui pengembangan industri hilir dan dan Investasi strategis secara bertahap -->
+Seluruh asumsi pada IMLaS2, dipadukan dengan upaya mengurangi ekspor bahan mentah, yang kemudian dialihkan pada proses hilirisasi melalui pengembangan industri hilir dan dan Investasi strategis secara bertahap
 
-<!-- ```{r, imlas3, echo = FALSE, warning=FALSE} -->
+```{r, imlas3, echo = FALSE, warning=FALSE}
+SType3 <- as.data.frame(SType3)
 
-<!-- SType3 <- as.matrix(SType3) -->
+# ==============================================================================
+# Identifikasi kolom SType3: COLUMN | FROM | TO | tahun simulasi
+# ==============================================================================
+namaKolomSType3 <- toupper(trimws(names(SType3)))
+if (!all(c("COLUMN", "FROM", "TO") %in% namaKolomSType3)) {
+  stop("SType3 harus memiliki kolom COLUMN, FROM, dan TO")
+}
 
-<!-- Export <- as.matrix(io$X305) -->
+kolom_sumber <- trimws(as.character(SType3[[which(namaKolomSType3 == "COLUMN")]])) # Kode kolom IO sumber (mis. "301", "305")
+baris_from   <- as.numeric(SType3[[which(namaKolomSType3 == "FROM")]])            # Row index in IO & Z_prov
+kolom_to     <- as.numeric(SType3[[which(namaKolomSType3 == "TO")]])              # Column index in Z_prov
 
-<!-- Export <- Export[1:jml_sektor, , drop = FALSE] -->
+# Matriks persentase per tahun simulasi (baris = aturan SType3, kolom = tahun)
+pctSType3 <- as.matrix(SType3[, kolomSType3])
+storage.mode(pctSType3) <- "double"
+pctSType3[is.na(pctSType3)] <- 0
 
-<!-- Export[is.nan(Export)] <- 0 -->
+# Pengecekan: kode COLUMN harus ada di tabel IO, FROM & TO harus berada di 1..jml_sektor
+kolom_tidak_ada <- setdiff(unique(kolom_sumber), colnames(io))
+if (length(kolom_tidak_ada) > 0) {
+  stop("Kode COLUMN pada SType3 tidak ditemukan di tabel IO: ", paste(kolom_tidak_ada, collapse = ", "))
+}
+if (any(is.na(baris_from) | baris_from < 1 | baris_from > jml_sektor |
+        is.na(kolom_to)   | kolom_to   < 1 | kolom_to   > jml_sektor)) {
+  stop("Nilai FROM / TO pada SType3 harus berada di antara 1 dan ", jml_sektor)
+}
 
-<!-- Export[is.na(Export)] <- 0 -->
+# Ekstraksi kolom sumber dari tabel IO (sektor 1..jml_sektor) sesuai kode COLUMN
+SourceIO <- as.matrix(io[1:jml_sektor, unique(kolom_sumber), drop = FALSE])
+storage.mode(SourceIO) <- "double"
+SourceIO[is.nan(SourceIO)] <- 0
+SourceIO[is.na(SourceIO)] <- 0
 
-<!-- # ============================================================================== -->
+# ==============================================================================
+# Simulation Script: Modifying Z_prov from IO column reallocations (COLUMN in SType3)
+# ==============================================================================
 
-<!-- # Simulation Script: Modifying Z_prov from Export reallocations -->
+# Number of simulation years (year columns after COLUMN, FROM, TO)
+sim_cols <- kolomSType3
+num_years <- length(sim_cols)
 
-<!-- # ============================================================================== -->
+# Create a list to store the 20 new Z_prov matrices
+Z_sim_list <- vector("list", num_years)
+names(Z_sim_list) <- paste0("Year_", 1:num_years)
 
-<!-- # Number of simulation years (Columns 3 to 22 = 20 years) -->
+# Run simulation across all 20 years
+for (t in seq_along(sim_cols)) {
 
-<!-- sim_cols <- kolomSType3 -->
+  # 1. Initialize a copy of the baseline Z_prov matrix for year t
+  Z_temp <- Z_prov
 
-<!-- num_years <- length(sim_cols) -->
+  # 2. Iterate through each rule/row in SType3
+  for (i in 1:nrow(SType3)) {
+    r_target <- baris_from[i]    # Row index in SourceIO & Z_prov
+    c_target <- kolom_to[i]      # Column index in Z_prov
+    c_source <- kolom_sumber[i]  # IO column code to extract from (e.g. "301", "305")
+    pct_val  <- pctSType3[i, t]  # Percentage value for Year t
 
-<!-- # Create a list to store the 20 new Z_prov matrices -->
+    # Check if percentages are written as 0-100 (e.g., 10%) or 0-1 (e.g., 0.10)
+    # If values in SType3 are whole percentages (e.g. 5, 10, 25), divide by 100:
+    pct_factor <- ifelse(pct_val > 1, pct_val / 100, pct_val)
 
-<!-- Z_sim_list <- vector("list", num_years) -->
+    # 3. Calculate reallocation amount from the selected IO column
+    delta <- SourceIO[r_target, c_source] * pct_factor
 
-<!-- names(Z_sim_list) <- paste0("Year_", 1:num_years) -->
+    # 4. Add difference to the target cell in Z_prov
+    Z_temp[r_target, c_target] <- Z_temp[r_target, c_target] + delta
+  }
 
-<!-- # Run simulation across all 20 years -->
+  # 5. Store the modified matrix for year t
+  Z_sim_list[[t]] <- Z_temp
+}
 
-<!-- for (t in seq_along(sim_cols)) { -->
 
-<!--   col_idx <- sim_cols[t]  # Current SType3 column (3, 4, ..., 22) -->
 
-<!--   # 1. Initialize a copy of the baseline Z_prov matrix for year t -->
+# Matriks Identitas 66x66
+nA_prov <- jml_sektor
+matrixI <- diag(nA_prov)
 
-<!--   Z_temp <- Z_prov -->
+# Inisialisasi List untuk Menyimpan Matriks A dan Invers Leontief Tiap Tahun
+A_sim_list                <- vector("list", num_years)
+Leontief_Inverse_sim_list <- vector("list", num_years)
 
-<!--   # 2. Iterate through each rule/row in SType3 -->
+names(A_sim_list)                <- paste0("Year_", 1:num_years)
+names(Leontief_Inverse_sim_list) <- paste0("Year_", 1:num_years)
 
-<!--   for (i in 1:nrow(SType3)) { -->
+# Looping Perhitungan A_t dan (I - A_t)^(-1) untuk 20 Tahun Simulasi
+for (t in 1:num_years) {
 
-<!--     r_target <- SType3[i, 1]  # Row index in Export & Z_prov -->
+  # A. Ambil matriks Z simulasi tahun ke-t
+  Z_t <- Z_sim_list[[t]]
 
-<!--     c_target <- SType3[i, 2]  # Column index in Z_prov -->
+  # B. Hitung Total Input Baru (X_t) = Total Input Antara Baru + Input Primer BAU
+  X_t <- X_prov
+  X_t[X_t == 0 | is.na(X_t) | is.nan(X_t)] <- 1e-12 # Mencegah pembagian nol
 
-<!--     pct_val  <- SType3[i, col_idx] # Percentage value for Year t -->
+  # C. Hitung Matriks Koefisien Teknis A_t = Z_t / X_t
+  A_t <- sweep(Z_t, 2, X_t, FUN = "/")
+  A_t[is.nan(A_t) | is.infinite(A_t)] <- 0
 
-<!--     # Check if percentages are written as 0-100 (e.g., 10%) or 0-1 (e.g., 0.10) -->
+  # D. Hitung (I - A_t) dan Invers Leontief: (I - A_t)^(-1)
+  I_minus_A_t <- matrixI - A_t
+  Leontief_Inverse_t <- solve(I_minus_A_t)
 
-<!--     # If values in SType3 are whole percentages (e.g. 5, 10, 25), divide by 100: -->
+  # E. Simpan hasil ke dalam list
+  A_sim_list[[t]]                <- A_t
+  Leontief_Inverse_sim_list[[t]] <- Leontief_Inverse_t
+}
 
-<!--     pct_factor <- ifelse(pct_val > 1, pct_val / 100, pct_val) -->
+# ==============================================================================
+# CARA MENGAKSES HASIL
+# ==============================================================================
 
-<!--     # 3. Calculate reallocation amount from Export -->
 
-<!--     delta <- Export[r_target, 1] * pct_factor -->
+# Opsi 2: Membuat variabel individu Leontief_Inverse_1 s.d. Leontief_Inverse_20 di Environment
+for (t in 1:num_years) {
+  assign(paste0("A_prov_", t), A_sim_list[[t]])
+  assign(paste0("Leontief_Inverse_", t), Leontief_Inverse_sim_list[[t]])
+}
 
-<!--     # 4. Add difference to the target cell in Z_prov -->
+Leontief_Inverse_full_list <- c(
+  list(Year_2025 = Leontief_Inverse),
+  Leontief_Inverse_sim_list
+)
+names(Leontief_Inverse_full_list) <- paste0("Year_", rangeTahun)
 
-<!--     Z_temp[r_target, c_target] <- Z_temp[r_target, c_target] + delta -->
+# Opsi 1: Mengakses berdasarkan nama atau indeks list
+L_tahun_1  <- Leontief_Inverse_full_list[["Year_2026"]]   # Tahun 2026
 
-<!--   } -->
 
-<!--   # 5. Store the modified matrix for year t -->
+# Loop untuk menghitung total PDRB hasil simulasi LAS 1+2
+final_results <- matrix(NA, nrow = nrow(fd_LAS), ncol = ncol(fd_LAS))
 
-<!--   Z_sim_list[[t]] <- Z_temp -->
+for (i in 1:ncol(fd_LAS)) {
+  r_sums <- as.vector(Leontief_Inverse_full_list[[i]] %*% fd_LAS[, i])
+  step_res <- r_sums
+  final_results[, i] <- r_sums * ntbProp
+  # Replace NaN before saving
+  final_results[is.nan(final_results)] <- 0
+  #final_results[, i] <- step_res
+}
 
-<!-- } -->
+# buat tabel FD keseluruhan PDRB BAU
+colnames(final_results) <- colnames(LASArea)
+pdrb_LAS123 <- final_results
 
-<!-- # Matriks Identitas 66x66 -->
+pdrb_LAS123_total <- colSums(pdrb_LAS123)
+# plot(pdrb_LAS123_total)
 
-<!-- nA_prov <- jml_sektor -->
+# ------------------------------------------------------------------------------
+# REKAPITULASI TOTAL PDRB & VISUALISASI PROYEKSI (2025 - 2045)
+# ------------------------------------------------------------------------------
 
-<!-- matrixI <- diag(nA_prov) -->
+# Plot perbandingan
 
-<!-- # Inisialisasi List untuk Menyimpan Matriks A dan Invers Leontief Tiap Tahun -->
+years <- rangeTahun
 
-<!-- A_sim_list                <- vector("list", num_years) -->
+plot_df <- data.frame(
+  Year = years,
+  pdrb_BAU = pdrb_BAU_total,
+  pdrb_LAS1 = pdrb_LAS1_total,
+  pdrb_LAS1B = pdrb_LAS1B_total,
+  pdrb_LAS12 = pdrb_LAS12_total,
+  pdrb_LAS123 = pdrb_LAS123_total
+)
 
-<!-- Leontief_Inverse_sim_list <- vector("list", num_years) -->
+hasil_simulasi <- ggplot(plot_df, aes(x = Year)) +
+  geom_line(aes(y = pdrb_BAU, color = "BAU Scenario"), linewidth = 1.1) +
+  geom_point(aes(y = pdrb_BAU, color = "BAU Scenario"), size = 2) +
+  geom_line(aes(y = pdrb_LAS1, color = "LAS1 Scenario"), linewidth = 1.1) +
+  geom_point(aes(y = pdrb_LAS1, color = "LAS1 Scenario"), size = 2) +
+  geom_line(aes(y = pdrb_LAS1B, color = "LAS1B Scenario"), linewidth = 1.1) +
+  geom_point(aes(y = pdrb_LAS1B, color = "LAS1B Scenario"), size = 2) +
+  geom_line(aes(y = pdrb_LAS12, color = "LAS12 Scenario"), linewidth = 1.1) +
+  geom_point(aes(y = pdrb_LAS12, color = "LAS12 Scenario"), size = 2) +
+  geom_line(aes(y = pdrb_LAS123, color = "LAS123 Scenario"), linewidth = 1.1) +
+  geom_point(aes(y = pdrb_LAS123, color = "LAS123 Scenario"), size = 2) +
+  scale_color_manual(
+    name = "Scenario",
+    values = c("BAU Scenario" = "#D95F02", "LAS1 Scenario" = "#1B9E77", "LAS1B Scenario" = "#00aef2", "LAS12 Scenario" = "#f6d1d1", "LAS123 Scenario" = "green")
+  ) +
+  scale_x_continuous(breaks = seq(2025, 2045, by = 5)) +
+  labs(
+    title = "PDRB Projection Comparison: BAU vs. LAS123 (2025–2045)",
+    x = "Year",
+    y = "Total PDRB (Juta Rupiah)"
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(
+    legend.position = "bottom",
+    plot.title = element_text(face = "bold", hjust = 0.5)
+  )
 
-<!-- names(A_sim_list)                <- paste0("Year_", 1:num_years) -->
 
-<!-- names(Leontief_Inverse_sim_list) <- paste0("Year_", 1:num_years) -->
+```
 
-<!-- # Looping Perhitungan A_t dan (I - A_t)^(-1) untuk 20 Tahun Simulasi -->
+## PDRB
 
-<!-- for (t in 1:num_years) { -->
+Pendapatan domestik regional bruto merupakan salah satu indikator kinerja perekonomian suatu wilayah. Proyeksi terhadap PDRB digunakan untuk mengetahui gambaran mengenai arah pertumbuhan ekonomi di suatu wilayah yang didasarkan pada dua skenario utama yakni BaU serta skenario intervensi IMLaS. Skenario BaU didasarkan pada asumsi bahwa kondisi ekonomi dan lingkungan yang berjalan tanpa adanya intervensi kebijakan baru atau perubahan signifikan dalam tata kelola sumber daya hingga tahun 2045. Skenario IMLaS-3 didasarkan pada asumsi bahwa terjadi perubahan penggunaan ruang darat laut melalui kebijakan pengelolaan yang terintegrasi serta usaha peningkatan produktivitas komoditas strategis dibarengi dengan hilirisasi dan peningkatan investasi. Komoditas strategis yang dilakukan intervensi pada IMLaS diantaranya adalah padi, jagun, umbi-umbian, sayuran, buah-buahan, tanaman pangan, kopi, kakao, kelapa, kelapa sawit, peternakan, dan perikanan yang tertuang pada Strategi-2.
 
-<!--   # A. Ambil matriks Z simulasi tahun ke-t -->
+Hasil proyeksi menunjukkan bahwa pada akhir periode simulasi tahun 2045, penerapan skenario IMLaS mampu menghasilkan PDRB sebanyak [XXX]{style="background-color: #ff0000; bold;"} triliun rupiah. Angka tersebut [5,2%]{style="background-color: #ff0000; bold;"} lebih besar ketimbang hasil proyeksi PDRB menggunakan skenario BaU yakni [542,2]{style="background-color: #ff0000; bold;"} triliun rupiah. Penerapan intervensi skenario IMLaS menunjukkan bahwa rerata laju pertumbuhan ekonomi keseluruhan sektor diproyeksikan sebesar [4,02%]{style="background-color: #ff0000; bold;"} (lebih besar ketimbang skenario BAU sebesar [3,76%]{style="background-color: #ff0000; bold;"}). Hal ini didorong oleh pertumbuhan sektor SDA dengan perubahan rerata laju pertumbuhan dari [2%]{style="background-color: #ff0000; bold;"} (Skenario BaU) menjadi [4%]{style="background-color: #ff0000; bold;"} (Skenario IMLaS).
 
-<!--   Z_t <- Z_sim_list[[t]] -->
+```{r, pdrb, echo = FALSE, warning=FALSE}
 
-<!--   # B. Hitung Total Input Baru (X_t) = Total Input Antara Baru + Input Primer BAU -->
+#Tabel PDRB BAU, LAS1, LAS1+2, LAS1+2+3 seluruh BETIBEL
 
-<!--   X_t <- X_prov -->
+final_pdrb <- plot_df
 
-<!--   X_t[X_t == 0 | is.na(X_t) | is.nan(X_t)] <- 1e-12 # Mencegah pembagian nol -->
+write_xlsx(final_pdrb, "Final_PDRB_SOLUSI_BETIBEL.xlsx")
 
-<!--   # C. Hitung Matriks Koefisien Teknis A_t = Z_t / X_t -->
+knitr::kable(
 
-<!--   A_t <- sweep(Z_t, 2, X_t, FUN = "/") -->
+  final_pdrb,
 
-<!--   A_t[is.nan(A_t) | is.infinite(A_t)] <- 0 -->
+  row.names = FALSE, # MENGHILANGKAN KOLOM NOMOR BARIS DI PALING KIRI
 
-<!--   # D. Hitung (I - A_t) dan Invers Leontief: (I - A_t)^(-1) -->
+  caption = "PDRB BETIBEL (Juta Rupiah)", # <-- Judul Tabel
 
-<!--   I_minus_A_t <- matrixI - A_t -->
+  digits = 2,
 
-<!--   Leontief_Inverse_t <- solve(I_minus_A_t) -->
+  format.args = list(big.mark = ","),
 
-<!--   # E. Simpan hasil ke dalam list -->
+  col.names = c("Year","BAU", "IMLaS 1", "IMLaS 1B", "IMLaS 2", "IMLaS 3"),
 
-<!--   A_sim_list[[t]]                <- A_t -->
+  align = c("c", "r", "r", "r", "r", "r")
 
-<!--   Leontief_Inverse_sim_list[[t]] <- Leontief_Inverse_t -->
+)
 
-<!-- } -->
+#Line chart PDRB BAU, LAS1, LAS1+2, LAS1+2+3 seluruh BETIBEL
 
-<!-- # ============================================================================== -->
+#hasil_simulasi
 
-<!-- # CARA MENGAKSES HASIL -->
+#Angka perbandingan besaran PDRB BAU ves LAS1+2+3 diakhir simulasi (%)
 
-<!-- # ============================================================================== -->
+# Ambil row terakhir dari hasil simulasi
 
-<!-- # Opsi 2: Membuat variabel individu Leontief_Inverse_1 s.d. Leontief_Inverse_20 di Environment -->
+df_2045 <- plot_df %>%
 
-<!-- for (t in 1:num_years) { -->
+  slice_tail(n = 1) %>%
 
-<!--   assign(paste0("A_prov_", t), A_sim_list[[t]]) -->
+  pivot_longer(
 
-<!--   assign(paste0("Leontief_Inverse_", t), Leontief_Inverse_sim_list[[t]]) -->
+    cols = -Year,
 
-<!-- } -->
+    names_to = "Scenario",
 
-<!-- Leontief_Inverse_full_list <- c( -->
+    values_to = "PDRB"
 
-<!--   list(Year_2025 = Leontief_Inverse), -->
+  ) %>%
 
-<!--   Leontief_Inverse_sim_list -->
+  mutate(
 
-<!-- ) -->
+    Scenario = recode(
 
-<!-- names(Leontief_Inverse_full_list) <- paste0("Year_", rangeTahun) -->
+      Scenario,
 
-<!-- # Opsi 1: Mengakses berdasarkan nama atau indeks list -->
+      "pdrb_BAU"    = "BAU",
 
-<!-- L_tahun_1  <- Leontief_Inverse_full_list[["Year_2026"]]   # Tahun 2026 -->
+      "pdrb_LAS1"   = "IMLaS 1",
 
-<!-- # Loop untuk menghitung total PDRB hasil simulasi LAS 1+2 -->
+      "pdrb_LAS1B"  = "IMLaS 1B",
 
-<!-- final_results <- matrix(NA, nrow = nrow(fd_LAS), ncol = ncol(fd_LAS)) -->
+      "pdrb_LAS12"  = "IMLaS 2",
 
-<!-- for (i in 1:ncol(fd_LAS)) { -->
+      "pdrb_LAS123" = "IMLaS 3"
 
-<!--   r_sums <- as.vector(Leontief_Inverse_full_list[[i]] %*% fd_LAS[, i]) -->
+    ),
 
-<!--   step_res <- r_sums -->
+    Scenario = factor(Scenario, levels = c("BAU", "IMLaS 1", "IMLaS 1B", "IMLaS 2", "IMLaS 3"))
 
-<!--   final_results[, i] <- r_sums * ntbProp -->
+  )
 
-<!--   # Replace NaN before saving -->
+# Define custom Y-axis lower bound (or calculate dynamically)
 
-<!--   final_results[is.nan(final_results)] <- 0 -->
+# Option A: Dynamic lower bound (e.g., 90% of the minimum value)
 
-<!--   #final_results[, i] <- step_res -->
+y_min <- min(df_2045$PDRB) * 0.90
 
-<!-- } -->
+y_max <- max(df_2045$PDRB) * 1
 
-<!-- # buat tabel FD keseluruhan PDRB BAU -->
+# Barplot PDRB
 
-<!-- colnames(final_results) <- colnames(LASArea) -->
+ggplot(df_2045, aes(x = Scenario, y = PDRB, fill = Scenario)) +
 
-<!-- pdrb_LAS123 <- final_results -->
+  geom_col(width = 0.6, show.legend = FALSE) +
 
-<!-- pdrb_LAS123_total <- colSums(pdrb_LAS123) -->
+  # Safely sets the visible Y-axis range
 
-<!-- # plot(pdrb_LAS123_total) -->
+  coord_cartesian(ylim = c(y_min, y_max)) +
 
-<!-- # ------------------------------------------------------------------------------ -->
+  scale_fill_manual(
 
-<!-- # REKAPITULASI TOTAL PDRB & VISUALISASI PROYEKSI (2025 - 2045) -->
+    values = c(
 
-<!-- # ------------------------------------------------------------------------------ -->
+      "BAU"     = "#D95F02",
 
-<!-- # Plot perbandingan -->
+      "IMLaS 1"   = "#1B9E77",
 
-<!-- years <- rangeTahun -->
+      "IMLaS 1B"  = "#00aef2",
 
-<!-- plot_df <- data.frame( -->
+      "IMLaS 2"  = "#E78AC3",
 
-<!--   Year = years, -->
+      "IMLaS 3" = "#2CA02C"
 
-<!--   pdrb_BAU = pdrb_BAU_total, -->
+    )
 
-<!--   pdrb_LAS1 = pdrb_LAS1_total, -->
+  ) +
 
-<!--   pdrb_LAS1B = pdrb_LAS1B_total, -->
+  scale_y_continuous(labels = scales::comma) +
 
-<!--   pdrb_LAS12 = pdrb_LAS12_total, -->
+  labs(
 
-<!--   pdrb_LAS123 = pdrb_LAS123_total -->
+    title = "Projected PDRB Comparison by Scenario (Year 2045)",
 
-<!-- ) -->
+    x = "Scenario",
 
-<!-- hasil_simulasi <- ggplot(plot_df, aes(x = Year)) + -->
+    y = "Total PDRB  (Juta Rupiah)"
 
-<!--   geom_line(aes(y = pdrb_BAU, color = "BAU Scenario"), linewidth = 1.1) + -->
+  ) +
 
-<!--   geom_point(aes(y = pdrb_BAU, color = "BAU Scenario"), size = 2) + -->
+  theme_minimal(base_size = 13) +
 
-<!--   geom_line(aes(y = pdrb_LAS1, color = "LAS1 Scenario"), linewidth = 1.1) + -->
+  theme(
 
-<!--   geom_point(aes(y = pdrb_LAS1, color = "LAS1 Scenario"), size = 2) + -->
+    plot.title = element_text(face = "bold", hjust = 0.5),
 
-<!--   geom_line(aes(y = pdrb_LAS1B, color = "LAS1B Scenario"), linewidth = 1.1) + -->
+    panel.grid.major.x = element_blank()
 
-<!--   geom_point(aes(y = pdrb_LAS1B, color = "LAS1B Scenario"), size = 2) + -->
+  )
 
-<!--   geom_line(aes(y = pdrb_LAS12, color = "LAS12 Scenario"), linewidth = 1.1) + -->
+# ==============================================================================
 
-<!--   geom_point(aes(y = pdrb_LAS12, color = "LAS12 Scenario"), size = 2) + -->
+# PEMISAHAN PDRB BERDASARKAN SEKTOR (LAS vs LAINNYA vs KESELURUHAN)
 
-<!--   geom_line(aes(y = pdrb_LAS123, color = "LAS123 Scenario"), linewidth = 1.1) + -->
+# ==============================================================================
 
-<!--   geom_point(aes(y = pdrb_LAS123, color = "LAS123 Scenario"), size = 2) + -->
+# Ambil vektor penanda sektor constrained (1 = LAS, 0 = Sektor Lainnya)
 
-<!--   scale_color_manual( -->
+v_las <- as.numeric(DeskripsiSektor$Constrained)
 
-<!--     name = "Scenario", -->
+v_las[is.na(v_las)] <- 0
 
-<!--     values = c("BAU Scenario" = "#D95F02", "LAS1 Scenario" = "#1B9E77", "LAS1B Scenario" = "#00aef2", "LAS12 Scenario" = "#f6d1d1", "LAS123 Scenario" = "green") -->
+v_lainnya <- 1 - v_las
 
-<!--   ) + -->
+# Fungsi untuk memisahkan PDRB matriks (66 sektor x 21 tahun) menjadi total per kelompok
 
-<!--   scale_x_continuous(breaks = seq(2025, 2045, by = 5)) + -->
+hitung_pdrb_kelompok <- function(matriks_pdrb) {
 
-<!--   labs( -->
+  pdrb_las     <- colSums(matriks_pdrb[v_las == 1, , drop = FALSE])
 
-<!--     title = "PDRB Projection Comparison: BAU vs. LAS123 (2025–2045)", -->
+  pdrb_lainnya <- colSums(matriks_pdrb[v_lainnya == 1, , drop = FALSE])
 
-<!--     x = "Year", -->
+  pdrb_total   <- colSums(matriks_pdrb)
 
-<!--     y = "Total PDRB (Juta Rupiah)" -->
+  return(list(LAS = pdrb_las, Lainnya = pdrb_lainnya, Total = pdrb_total))
 
-<!--   ) + -->
+}
 
-<!--   theme_minimal(base_size = 13) + -->
+# Hitung PDRB kelompok untuk setiap skenario (Misal: BAU, LAS1, LAS12, LAS123)
 
-<!--   theme( -->
+# Catatan: Pastikan matriks PDRB (66 baris x 21 kolom) untuk tiap skenario sudah ada
 
-<!--     legend.position = "bottom", -->
+res_BAU    <- hitung_pdrb_kelompok(pdrb_BAU)    # Asumsi pdrb_BAU adalah matriks 66x21
 
-<!--     plot.title = element_text(face = "bold", hjust = 0.5) -->
+res_LAS1   <- hitung_pdrb_kelompok(pdrb_LAS1B)   # Asumsi pdrb_LAS1 adalah matriks 66x21
 
-<!--   ) -->
+res_LAS12  <- hitung_pdrb_kelompok(pdrb_LAS12)  # Asumsi pdrb_LAS12 adalah matriks 66x21
 
-<!-- ``` -->
+res_LAS123 <- hitung_pdrb_kelompok(pdrb_LAS123) # Asumsi pdrb_LAS123 adalah matriks 66x21
 
-<!-- ## PDRB -->
+# ==============================================================================
 
-<!-- Pendapatan domestik regional bruto merupakan salah satu indikator kinerja perekonomian suatu wilayah. Proyeksi terhadap PDRB digunakan untuk mengetahui gambaran mengenai arah pertumbuhan ekonomi di suatu wilayah yang didasarkan pada dua skenario utama yakni BaU serta skenario intervensi IMLaS. Skenario BaU didasarkan pada asumsi bahwa kondisi ekonomi dan lingkungan yang berjalan tanpa adanya intervensi kebijakan baru atau perubahan signifikan dalam tata kelola sumber daya hingga tahun 2045. Skenario IMLaS-3 didasarkan pada asumsi bahwa terjadi perubahan penggunaan ruang darat laut melalui kebijakan pengelolaan yang terintegrasi serta usaha peningkatan produktivitas komoditas strategis dibarengi dengan hilirisasi dan peningkatan investasi. Komoditas strategis yang dilakukan intervensi pada IMLaS diantaranya adalah padi, jagun, umbi-umbian, sayuran, buah-buahan, tanaman pangan, kopi, kakao, kelapa, kelapa sawit, peternakan, dan perikanan yang tertuang pada Strategi-2. -->
+# PERHITUNGAN RERATA PERTUMBUHAN TAHUNAN (CAGR 2025 - 2045)
 
-<!-- Hasil proyeksi menunjukkan bahwa pada akhir periode simulasi tahun 2045, penerapan skenario IMLaS mampu menghasilkan PDRB sebanyak [XXX]{style="background-color: #ff0000; bold;"} triliun rupiah. Angka tersebut [5,2%]{style="background-color: #ff0000; bold;"} lebih besar ketimbang hasil proyeksi PDRB menggunakan skenario BaU yakni [542,2]{style="background-color: #ff0000; bold;"} triliun rupiah. Penerapan intervensi skenario IMLaS menunjukkan bahwa rerata laju pertumbuhan ekonomi keseluruhan sektor diproyeksikan sebesar [4,02%]{style="background-color: #ff0000; bold;"} (lebih besar ketimbang skenario BAU sebesar [3,76%]{style="background-color: #ff0000; bold;"}). Hal ini didorong oleh pertumbuhan sektor SDA dengan perubahan rerata laju pertumbuhan dari [2%]{style="background-color: #ff0000; bold;"} (Skenario BaU) menjadi [4%]{style="background-color: #ff0000; bold;"} (Skenario IMLaS). -->
+# ==============================================================================
 
-<!-- ```{r, pdrb, echo = FALSE, warning=FALSE} -->
+# Rumus Compound Annual Growth Rate (CAGR): (PDRB_2045 / PDRB_2025)^(1/20) - 1
 
-<!-- #Tabel PDRB BAU, LAS1, LAS1+2, LAS1+2+3 seluruh BETIBEL -->
+calc_cagr <- function(vec_pdrb) {
 
-<!-- final_pdrb <- plot_df -->
+  val_2025 <- vec_pdrb["2025"] # Atau vec_pdrb[1]
 
-<!-- write_xlsx(final_pdrb, "Final_PDRB_SOLUSI_BETIBEL.xlsx") -->
+  val_2045 <- vec_pdrb["2045"] # Atau vec_pdrb[21]
 
-<!-- knitr::kable( -->
+  cagr <- ((val_2045 / val_2025)^(1/20) - 1) * 100
 
-<!--   final_pdrb, -->
+  return(cagr)
 
-<!--   row.names = FALSE, # MENGHILANGKAN KOLOM NOMOR BARIS DI PALING KIRI -->
+}
 
-<!--   caption = "PDRB BETIBEL (Juta Rupiah)", # <-- Judul Tabel -->
+# Matriks Rerata Pertumbuhan Ekonomi (3 Kelompok Sektor x 4 Skenario)
 
-<!--   digits = 2, -->
+cagr_data <- data.frame(
 
-<!--   format.args = list(big.mark = ","), -->
+  Kelompok = factor(c("Sektor LAS", "Sektor lainnya", "Keseluruhan"),
 
-<!--   col.names = c("Year","BAU", "IMLaS 1", "IMLaS 1B", "IMLaS 2", "IMLaS 3"), -->
+                    levels = c("Sektor LAS", "Sektor lainnya", "Keseluruhan")),
 
-<!--   align = c("c", "r", "r", "r", "r", "r") -->
+  BAU     = c(calc_cagr(res_BAU$LAS),    calc_cagr(res_BAU$Lainnya),calc_cagr(res_BAU$Total)),
 
-<!-- ) -->
+  `IMLaS-1B` = c(calc_cagr(res_LAS1$LAS),   calc_cagr(res_LAS1$Lainnya), calc_cagr(res_LAS1$Total)),
 
-<!-- #Line chart PDRB BAU, LAS1, LAS1+2, LAS1+2+3 seluruh BETIBEL -->
+  `IMLaS-2` = c(calc_cagr(res_LAS12$LAS),  calc_cagr(res_LAS12$Lainnya),  calc_cagr(res_LAS12$Total)),
 
-<!-- #hasil_simulasi -->
+  `IMLaS-3` = c(calc_cagr(res_LAS123$LAS), calc_cagr(res_LAS123$Lainnya), calc_cagr(res_LAS123$Total))
 
-<!-- #Angka perbandingan besaran PDRB BAU ves LAS1+2+3 diakhir simulasi (%) -->
+)
 
-<!-- # Ambil row terakhir dari hasil simulasi -->
+# Reshape ke format Long untuk ggplot
 
-<!-- df_2045 <- plot_df %>% -->
+df_bar_chart <- cagr_data %>%
 
-<!--   slice_tail(n = 1) %>% -->
+  pivot_longer(
 
-<!--   pivot_longer( -->
+    cols = c("BAU", "IMLaS.1B", "IMLaS.2", "IMLaS.3"),
 
-<!--     cols = -Year, -->
+    names_to = "Skenario",
 
-<!--     names_to = "Scenario", -->
+    values_to = "Growth"
 
-<!--     values_to = "PDRB" -->
+  ) %>%
 
-<!--   ) %>% -->
+  mutate(
 
-<!--   mutate( -->
+    Skenario = case_when(
 
-<!--     Scenario = recode( -->
+      Skenario == "BAU" ~ "BAU",
 
-<!--       Scenario, -->
+      Skenario == "IMLaS.1B" ~ "IMLaS-1B",
 
-<!--       "pdrb_BAU"    = "BAU", -->
+      Skenario == "IMLaS.2" ~ "IMLaS-2",
 
-<!--       "pdrb_LAS1"   = "IMLaS 1", -->
+      Skenario == "IMLaS.3" ~ "IMLaS-3"
 
-<!--       "pdrb_LAS1B"  = "IMLaS 1B", -->
+    ),
 
-<!--       "pdrb_LAS12"  = "IMLaS 2", -->
+    Skenario = factor(Skenario, levels = c("BAU", "IMLaS-1B", "IMLaS-2", "IMLaS-3"))
 
-<!--       "pdrb_LAS123" = "IMLaS 3" -->
+  )
 
-<!--     ), -->
+# ==============================================================================
 
-<!--     Scenario = factor(Scenario, levels = c("BAU", "IMLaS 1", "IMLaS 1B", "IMLaS 2", "IMLaS 3")) -->
+# 3. VISUALISASI BAR CHART
 
-<!--   ) -->
+# ==============================================================================
 
-<!-- # Define custom Y-axis lower bound (or calculate dynamically) -->
+p_bar_growth <- ggplot(df_bar_chart, aes(x = Kelompok, y = Growth, fill = Skenario)) +
 
-<!-- # Option A: Dynamic lower bound (e.g., 90% of the minimum value) -->
+  # --- Bar Grouped ---
 
-<!-- y_min <- min(df_2045$PDRB) * 0.90 -->
+  geom_bar(stat = "identity", position = position_dodge(width = 0.8), width = 0.7) +
 
-<!-- y_max <- max(df_2045$PDRB) * 1 -->
+  # --- Teks Nilai Angka Persentase di Atas Bar ---
 
-<!-- # Barplot PDRB -->
+  geom_text(
 
-<!-- ggplot(df_2045, aes(x = Scenario, y = PDRB, fill = Scenario)) + -->
+    aes(label = sprintf("%.1f%%", Growth)),
 
-<!--   geom_col(width = 0.6, show.legend = FALSE) + -->
+    position = position_dodge(width = 0.8),
 
-<!--   # Safely sets the visible Y-axis range -->
+    vjust = -0.5,
 
-<!--   coord_cartesian(ylim = c(y_min, y_max)) + -->
+    fontface = "bold",
 
-<!--   scale_fill_manual( -->
+    size = 4,
 
-<!--     values = c( -->
+    color = "black"
 
-<!--       "BAU"     = "#D95F02", -->
+  ) +
 
-<!--       "IMLaS 1"   = "#1B9E77", -->
+  # --- Skala & Kustomisasi Warna ---
 
-<!--       "IMLaS 1B"  = "#00aef2", -->
+  scale_y_continuous(
 
-<!--       "IMLaS 2"  = "#E78AC3", -->
+    labels = function(x) paste0(format(x, nsmall = 1), "%"),
 
-<!--       "IMLaS 3" = "#2CA02C" -->
+    limits = c(1.5, 4.5), # Rentang sumbu Y mirip contoh gambar
 
-<!--     ) -->
+    oob = rescale_none
 
-<!--   ) + -->
+  ) +
 
-<!--   scale_y_continuous(labels = scales::comma) + -->
+  scale_fill_manual(
 
-<!--   labs( -->
+    values = c(
 
-<!--     title = "Projected PDRB Comparison by Scenario (Year 2045)", -->
+      "BAU"     = "#4178BE",  # Biru
 
-<!--     x = "Scenario", -->
+      "IMLaS-1B" = "#C0392B",  # Merah Marun
 
-<!--     y = "Total PDRB  (Juta Rupiah)" -->
+      "IMLaS-2" = "#7DCE13",  # Hijau Muda
 
-<!--   ) + -->
+      "IMLaS-3" = "#8E44AD"   # Ungu
 
-<!--   theme_minimal(base_size = 13) + -->
+    )
 
-<!--   theme( -->
+  ) +
 
-<!--     plot.title = element_text(face = "bold", hjust = 0.5), -->
+  # --- Judul dan Label ---
 
-<!--     panel.grid.major.x = element_blank() -->
+  labs(
 
-<!--   ) -->
+    title = "Rerata Pertumbuhan Sektor Ekonomi 2025–2045",
 
-<!-- # ============================================================================== -->
+    x = NULL,
 
-<!-- # PEMISAHAN PDRB BERDASARKAN SEKTOR (LAS vs LAINNYA vs KESELURUHAN) -->
+    y = NULL,
 
-<!-- # ============================================================================== -->
+    fill = NULL
 
-<!-- # Ambil vektor penanda sektor constrained (1 = LAS, 0 = Sektor Lainnya) -->
+  ) +
 
-<!-- v_las <- as.numeric(DeskripsiSektor$Constrained) -->
+  # --- Tema Tampilan Excel Style ---
 
-<!-- v_las[is.na(v_las)] <- 0 -->
+  theme_minimal(base_size = 13) +
 
-<!-- v_lainnya <- 1 - v_las -->
+  theme(
 
-<!-- # Fungsi untuk memisahkan PDRB matriks (66 sektor x 21 tahun) menjadi total per kelompok -->
+    plot.title = element_text(face = "bold", hjust = 0.5, size = 15, color = "gray20"),
 
-<!-- hitung_pdrb_kelompok <- function(matriks_pdrb) { -->
+    axis.text.x = element_text(face = "bold", size = 12, color = "gray20"),
 
-<!--   pdrb_las     <- colSums(matriks_pdrb[v_las == 1, , drop = FALSE]) -->
+    axis.text.y = element_text(color = "gray30"),
 
-<!--   pdrb_lainnya <- colSums(matriks_pdrb[v_lainnya == 1, , drop = FALSE]) -->
+    legend.position = "bottom",
 
-<!--   pdrb_total   <- colSums(matriks_pdrb) -->
+    panel.grid.minor = element_blank(),
 
-<!--   return(list(LAS = pdrb_las, Lainnya = pdrb_lainnya, Total = pdrb_total)) -->
+    panel.grid.major.x = element_blank() # Menghilangkan grid vertikal
 
-<!-- } -->
+  )
 
-<!-- # Hitung PDRB kelompok untuk setiap skenario (Misal: BAU, LAS1, LAS12, LAS123) -->
+# Tampilkan Chart
 
-<!-- # Catatan: Pastikan matriks PDRB (66 baris x 21 kolom) untuk tiap skenario sudah ada -->
+print(p_bar_growth)
 
-<!-- res_BAU    <- hitung_pdrb_kelompok(pdrb_BAU)    # Asumsi pdrb_BAU adalah matriks 66x21 -->
+# 2. Format Dataframe dalam bentuk Desimal (supaya cocok untuk Format % di Excel)
 
-<!-- res_LAS1   <- hitung_pdrb_kelompok(pdrb_LAS1B)   # Asumsi pdrb_LAS1 adalah matriks 66x21 -->
+# Serta dalam bentuk matriks tabel yang siap di-block di Excel
 
-<!-- res_LAS12  <- hitung_pdrb_kelompok(pdrb_LAS12)  # Asumsi pdrb_LAS12 adalah matriks 66x21 -->
+excel_cagr_table <- data.frame(
 
-<!-- res_LAS123 <- hitung_pdrb_kelompok(pdrb_LAS123) # Asumsi pdrb_LAS123 adalah matriks 66x21 -->
+  Kelompok = c("Sektor LAS", "Sektor lainnya", "Keseluruhan"),
 
-<!-- # ============================================================================== -->
+  BAU = c(
 
-<!-- # PERHITUNGAN RERATA PERTUMBUHAN TAHUNAN (CAGR 2025 - 2045) -->
+    calc_cagr(res_BAU$LAS) / 100,
 
-<!-- # ============================================================================== -->
+    calc_cagr(res_BAU$Lainnya) / 100,
 
-<!-- # Rumus Compound Annual Growth Rate (CAGR): (PDRB_2045 / PDRB_2025)^(1/20) - 1 -->
+    calc_cagr(res_BAU$Total) / 100
 
-<!-- calc_cagr <- function(vec_pdrb) { -->
+  ),
 
-<!--   val_2025 <- vec_pdrb["2025"] # Atau vec_pdrb[1] -->
+  `IMLaS-1B` = c(
 
-<!--   val_2045 <- vec_pdrb["2045"] # Atau vec_pdrb[21] -->
+    calc_cagr(res_LAS1$LAS) / 100,
 
-<!--   cagr <- ((val_2045 / val_2025)^(1/20) - 1) * 100 -->
+    calc_cagr(res_LAS1$Lainnya) / 100,
 
-<!--   return(cagr) -->
+    calc_cagr(res_LAS1$Total) / 100
 
-<!-- } -->
+  ),
 
-<!-- # Matriks Rerata Pertumbuhan Ekonomi (3 Kelompok Sektor x 4 Skenario) -->
+  `IMLaS-2` = c(
 
-<!-- cagr_data <- data.frame( -->
+    calc_cagr(res_LAS12$LAS) / 100,
 
-<!--   Kelompok = factor(c("Sektor LAS", "Sektor lainnya", "Keseluruhan"), -->
+    calc_cagr(res_LAS12$Lainnya) / 100,
 
-<!--                     levels = c("Sektor LAS", "Sektor lainnya", "Keseluruhan")), -->
+    calc_cagr(res_LAS12$Total) / 100
 
-<!--   BAU     = c(calc_cagr(res_BAU$LAS),    calc_cagr(res_BAU$Lainnya),calc_cagr(res_BAU$Total)), -->
+  ),
 
-<!--   `IMLaS-1B` = c(calc_cagr(res_LAS1$LAS),   calc_cagr(res_LAS1$Lainnya), calc_cagr(res_LAS1$Total)), -->
+  `IMLaS-3` = c(
 
-<!--   `IMLaS-2` = c(calc_cagr(res_LAS12$LAS),  calc_cagr(res_LAS12$Lainnya),  calc_cagr(res_LAS12$Total)), -->
+    calc_cagr(res_LAS123$LAS) / 100,
 
-<!--   `IMLaS-3` = c(calc_cagr(res_LAS123$LAS), calc_cagr(res_LAS123$Lainnya), calc_cagr(res_LAS123$Total)) -->
+    calc_cagr(res_LAS123$Lainnya) / 100,
 
-<!-- ) -->
+    calc_cagr(res_LAS123$Total) / 100
 
-<!-- # Reshape ke format Long untuk ggplot -->
+  ),
 
-<!-- df_bar_chart <- cagr_data %>% -->
+  check.names = FALSE # Menjaga nama kolom tetap "IMLaS-1B", dst.
 
-<!--   pivot_longer( -->
+)
 
-<!--     cols = c("BAU", "IMLaS.1B", "IMLaS.2", "IMLaS.3"), -->
+# 3. Format Data Long (Persiapan jika ingin buat Pivot Chart di Excel)
 
-<!--     names_to = "Skenario", -->
+excel_cagr_long <- df_bar_chart %>%
 
-<!--     values_to = "Growth" -->
+  mutate(Growth = Growth / 100) # Konversi ke persentase desimal
 
-<!--   ) %>% -->
+# 4. Ekspor ke Excel dengan 2 Sheet
 
-<!--   mutate( -->
+write_xlsx(
 
-<!--     Skenario = case_when( -->
+  list(
 
-<!--       Skenario == "BAU" ~ "BAU", -->
+    "Tabel_Grafik_Excel" = excel_cagr_table, # Sheet utama langsung block untuk Grafik
 
-<!--       Skenario == "IMLaS.1B" ~ "IMLaS-1B", -->
+    "Format_Long"       = excel_cagr_long   # Sheet tambahan jika butuh Pivot Table
 
-<!--       Skenario == "IMLaS.2" ~ "IMLaS-2", -->
+  ),
 
-<!--       Skenario == "IMLaS.3" ~ "IMLaS-3" -->
+  path = "Data_Barchart_PDRB.xlsx"
 
-<!--     ), -->
+)
 
-<!--     Skenario = factor(Skenario, levels = c("BAU", "IMLaS-1B", "IMLaS-2", "IMLaS-3")) -->
+# ==============================================================================
 
-<!--   ) -->
+# 3. VISUALISASI LINE CHART
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # 3. VISUALISASI BAR CHART -->
+# 1. Ambil nilai spesifik untuk label callout
 
-<!-- # ============================================================================== -->
+val_2025    <- plot_df$pdrb_BAU[plot_df$Year == 2025]
 
-<!-- p_bar_growth <- ggplot(df_bar_chart, aes(x = Kelompok, y = Growth, fill = Skenario)) + -->
+val_bau_2045 <- plot_df$pdrb_BAU[plot_df$Year == 2045]
 
-<!--   # --- Bar Grouped --- -->
+val_las_2045 <- plot_df$pdrb_LAS123[plot_df$Year == 2045]
 
-<!--   geom_bar(stat = "identity", position = position_dodge(width = 0.8), width = 0.7) + -->
+# 2. Format angka dengan pemisah koma (misal: 259,275,105)
 
-<!--   # --- Teks Nilai Angka Persentase di Atas Bar --- -->
+lbl_2025    <- comma(val_2025)
 
-<!--   geom_text( -->
+lbl_bau_2045 <- comma(val_bau_2045)
 
-<!--     aes(label = sprintf("%.1f%%", Growth)), -->
+lbl_las_2045 <- comma(val_las_2045)
 
-<!--     position = position_dodge(width = 0.8), -->
+# 3. Plot Grafik
 
-<!--     vjust = -0.5, -->
+hasil_simulasi_label <- ggplot(plot_df, aes(x = Year)) +
 
-<!--     fontface = "bold", -->
+  # --- Line & Point untuk Setiap Skenario ---
 
-<!--     size = 4, -->
+  geom_line(aes(y = pdrb_BAU, color = "BAU"), linewidth = 1.1) +
 
-<!--     color = "black" -->
+  geom_point(aes(y = pdrb_BAU, color = "BAU"), size = 2.5) +
 
-<!--   ) + -->
+  geom_line(aes(y = pdrb_LAS1, color = "IMLaS-1"), linewidth = 1.1) +
 
-<!--   # --- Skala & Kustomisasi Warna --- -->
+  geom_point(aes(y = pdrb_LAS1, color = "IMLaS-1"), size = 2.5) +
 
-<!--   scale_y_continuous( -->
+  geom_line(aes(y = pdrb_LAS1B, color = "IMLaS-1B"), linewidth = 1.1) +
 
-<!--     labels = function(x) paste0(format(x, nsmall = 1), "%"), -->
+  geom_point(aes(y = pdrb_LAS1B, color = "IMLaS-1B"), size = 2.5) +
 
-<!--     limits = c(1.5, 4.5), # Rentang sumbu Y mirip contoh gambar -->
+  geom_line(aes(y = pdrb_LAS12, color = "IMLaS-2"), linewidth = 1.1) +
 
-<!--     oob = rescale_none -->
+  geom_point(aes(y = pdrb_LAS12, color = "IMLaS-2"), size = 2.5) +
 
-<!--   ) + -->
+  geom_line(aes(y = pdrb_LAS123, color = "IMLaS-3"), linewidth = 1.1) +
 
-<!--   scale_fill_manual( -->
+  geom_point(aes(y = pdrb_LAS123, color = "IMLaS-3"), size = 2.5) +
 
-<!--     values = c( -->
+  # --- Garis Penunjuk / Callout Pointer Lines (Gaya Excel) ---
 
-<!--       "BAU"     = "#4178BE",  # Biru -->
+  # Garis penunjuk nilai awal 2025
 
-<!--       "IMLaS-1B" = "#C0392B",  # Merah Marun -->
+  annotate("segment", x = 2025.2, xend = 2026.8, y = val_2025, yend = val_2025 + 40e6, color = "gray40", linewidth = 0.6) +
 
-<!--       "IMLaS-2" = "#7DCE13",  # Hijau Muda -->
+  # Garis penunjuk nilai akhir LAS123 2045
 
-<!--       "IMLaS-3" = "#8E44AD"   # Ungu -->
+  annotate("segment", x = 2044.8, xend = 2042.8, y = val_las_2045, yend = val_las_2045 + 30e6, color = "gray40", linewidth = 0.6) +
 
-<!--     ) -->
+  # Garis penunjuk nilai akhir BAU 2045
 
-<!--   ) + -->
+  annotate("segment", x = 2044.8, xend = 2043.2, y = val_bau_2045, yend = val_bau_2045 - 35e6, color = "gray40", linewidth = 0.6) +
 
-<!--   # --- Judul dan Label --- -->
+  # --- Kotak Label Nilai (Excel Style Box) ---
 
-<!--   labs( -->
+  # Label Awal 2025
 
-<!--     title = "Rerata Pertumbuhan Sektor Ekonomi 2025–2045", -->
+  annotate("label", x = 2027.2, y = val_2025 + 42e6, label = lbl_2025,
 
-<!--     x = NULL, -->
+           fontface = "bold", fill = "#EAEAEA", color = "black", size = 4.2, label.padding = unit(0.4, "lines")) +
 
-<!--     y = NULL, -->
+  # Label Akhir LAS123 2045
 
-<!--     fill = NULL -->
+  annotate("label", x = 2042.0, y = val_las_2045 + 32e6, label = lbl_las_2045,
 
-<!--   ) + -->
+           fontface = "bold", fill = "#EAEAEA", color = "black", size = 4.2, label.padding = unit(0.4, "lines")) +
 
-<!--   # --- Tema Tampilan Excel Style --- -->
+  # Label Akhir BAU 2045
 
-<!--   theme_minimal(base_size = 13) + -->
+  annotate("label", x = 2042.5, y = val_bau_2045 - 37e6, label = lbl_bau_2045,
 
-<!--   theme( -->
+           fontface = "bold", fill = "#EAEAEA", color = "black", size = 4.2, label.padding = unit(0.4, "lines")) +
 
-<!--     plot.title = element_text(face = "bold", hjust = 0.5, size = 15, color = "gray20"), -->
+  # --- Skala dan Warna ---
 
-<!--     axis.text.x = element_text(face = "bold", size = 12, color = "gray20"), -->
+  scale_color_manual(
 
-<!--     axis.text.y = element_text(color = "gray30"), -->
+    name = "Scenario",
 
-<!--     legend.position = "bottom", -->
+    values = c(
 
-<!--     panel.grid.minor = element_blank(), -->
+      "BAU"    = "#D95F02",
 
-<!--     panel.grid.major.x = element_blank() # Menghilangkan grid vertikal -->
+      "IMLaS-1"   = "#1B9E77",
 
-<!--   ) -->
+      "IMLaS-1B"  = "#00AEF2",
 
-<!-- # Tampilkan Chart -->
+      "IMLaS-2"  = "#E7298A",
 
-<!-- print(p_bar_growth) -->
+      "IMLaS-3" = "#7570B3"
 
-<!-- # 2. Format Dataframe dalam bentuk Desimal (supaya cocok untuk Format % di Excel) -->
+    )
 
-<!-- # Serta dalam bentuk matriks tabel yang siap di-block di Excel -->
+  ) +
 
-<!-- excel_cagr_table <- data.frame( -->
+  scale_x_continuous(breaks = seq(2025, 2045, by = 5), limits = c(2025.5, 2045.5)) +
 
-<!--   Kelompok = c("Sektor LAS", "Sektor lainnya", "Keseluruhan"), -->
+  scale_y_continuous(labels = comma_format()) + # Menghilangkan format notasi ilmiah 3e+08
 
-<!--   BAU = c( -->
+  # --- Judul dan Format Tema ---
 
-<!--     calc_cagr(res_BAU$LAS) / 100, -->
+  labs(
 
-<!--     calc_cagr(res_BAU$Lainnya) / 100, -->
+    title = "Proyeksi PDRB 2025–2045",
 
-<!--     calc_cagr(res_BAU$Total) / 100 -->
+    x = "Year",
 
-<!--   ), -->
+    y = "Total PDRB (Juta Rupiah)"
 
-<!--   `IMLaS-1B` = c( -->
+  ) +
 
-<!--     calc_cagr(res_LAS1$LAS) / 100, -->
+  theme_minimal(base_size = 13) +
 
-<!--     calc_cagr(res_LAS1$Lainnya) / 100, -->
+  theme(
 
-<!--     calc_cagr(res_LAS1$Total) / 100 -->
+    legend.position = "bottom",
 
-<!--   ), -->
+    plot.title = element_text(face = "bold", hjust = 0.5, size = 15),
 
-<!--   `IMLaS-2` = c( -->
+    panel.grid.minor = element_blank(),
 
-<!--     calc_cagr(res_LAS12$LAS) / 100, -->
+    axis.text = element_text(color = "black")
 
-<!--     calc_cagr(res_LAS12$Lainnya) / 100, -->
+  )
 
-<!--     calc_cagr(res_LAS12$Total) / 100 -->
+# Tampilkan Grafik
 
-<!--   ), -->
+print(hasil_simulasi_label)
 
-<!--   `IMLaS-3` = c( -->
+# ==============================================================================
 
-<!--     calc_cagr(res_LAS123$LAS) / 100, -->
+# TABEL PERBANDINGAN PDRB BETIBEL (BAU VS. IMLaS-3) TAHUN 2045
 
-<!--     calc_cagr(res_LAS123$Lainnya) / 100, -->
+# ==============================================================================
 
-<!--     calc_cagr(res_LAS123$Total) / 100 -->
+# 1. Ambil Nilai Basis 2025 & Nilai Akhir 2045 PDRB
 
-<!--   ), -->
+pdrb_2025        <- plot_df$pdrb_BAU[plot_df$Year == thDasar] # Nilai 2025 sama untuk semua skenario
 
-<!--   check.names = FALSE # Menjaga nama kolom tetap "IMLaS-1B", dst. -->
+pdrb_bau_2045    <- plot_df$pdrb_BAU[plot_df$Year == thAkhir]
 
-<!-- ) -->
+pdrb_las123_2045 <- plot_df$pdrb_LAS123[plot_df$Year == thAkhir]
 
-<!-- # 3. Format Data Long (Persiapan jika ingin buat Pivot Chart di Excel) -->
+# 2. Hitung Rerata Laju Pertumbuhan Tahunan (CAGR)
 
-<!-- excel_cagr_long <- df_bar_chart %>% -->
+n_tahun <- nThSimulasi
 
-<!--   mutate(Growth = Growth / 100) # Konversi ke persentase desimal -->
+cagr_pdrb_bau    <- ((pdrb_bau_2045 / pdrb_2025)^(1 / n_tahun) - 1) * 100
 
-<!-- # 4. Ekspor ke Excel dengan 2 Sheet -->
+cagr_pdrb_las123 <- ((pdrb_las123_2045 / pdrb_2025)^(1 / n_tahun) - 1) * 100
 
-<!-- write_xlsx( -->
+# 3. Hitung Persentase Kenaikan PDRB BAU vs IMLaS-3 pada Tahun 2045
 
-<!--   list( -->
+persen_kenaikan_pdrb_2045 <- ((pdrb_las123_2045 - pdrb_bau_2045) / pdrb_bau_2045) * 100
 
-<!--     "Tabel_Grafik_Excel" = excel_cagr_table, # Sheet utama langsung block untuk Grafik -->
+# 4. Susun Data Frame Ringkasan PDRB
 
-<!--     "Format_Long"       = excel_cagr_long   # Sheet tambahan jika butuh Pivot Table -->
+df_perbandingan_pdrb <- data.frame(
 
-<!--   ), -->
+  Indikator = c(
 
-<!--   path = "Data_Barchart_PDRB.xlsx" -->
+    "PDRB BAU 2045",
 
-<!-- ) -->
+    "PDRB IMLaS-3 (LAS1+2+3) 2045",
 
-<!-- # ============================================================================== -->
+    "Selisih Tambahan PDRB (Juta Rp)",
 
-<!-- # 3. VISUALISASI LINE CHART -->
+    "Persentase Kenaikan dibanding BAU (%)",
 
-<!-- # ============================================================================== -->
+    "Rerata Laju Pertumbuhan BAU (2025–2045)",
 
-<!-- # 1. Ambil nilai spesifik untuk label callout -->
+    "Rerata Laju Pertumbuhan IMLaS-3 (2025–2045)"
 
-<!-- val_2025    <- plot_df$pdrb_BAU[plot_df$Year == 2025] -->
+  ),
 
-<!-- val_bau_2045 <- plot_df$pdrb_BAU[plot_df$Year == 2045] -->
+  Nilai = c(
 
-<!-- val_las_2045 <- plot_df$pdrb_LAS123[plot_df$Year == 2045] -->
+    sprintf("Rp %s Juta", comma(pdrb_bau_2045)),
 
-<!-- # 2. Format angka dengan pemisah koma (misal: 259,275,105) -->
+    sprintf("Rp %s Juta", comma(pdrb_las123_2045)),
 
-<!-- lbl_2025    <- comma(val_2025) -->
+    sprintf("Rp %s Juta", comma(pdrb_las123_2045 - pdrb_bau_2045)),
 
-<!-- lbl_bau_2045 <- comma(val_bau_2045) -->
+    sprintf("+%.2f%%", persen_kenaikan_pdrb_2045),
 
-<!-- lbl_las_2045 <- comma(val_las_2045) -->
+    sprintf("%.2f%% per tahun", cagr_pdrb_bau),
 
-<!-- # 3. Plot Grafik -->
+    sprintf("%.2f%% per tahun", cagr_pdrb_las123)
 
-<!-- hasil_simulasi_label <- ggplot(plot_df, aes(x = Year)) + -->
+  )
 
-<!--   # --- Line & Point untuk Setiap Skenario --- -->
+)
 
-<!--   geom_line(aes(y = pdrb_BAU, color = "BAU"), linewidth = 1.1) + -->
+# 5. Cetak Tabel HTML R Markdown
 
-<!--   geom_point(aes(y = pdrb_BAU, color = "BAU"), size = 2.5) + -->
+knitr::kable(
 
-<!--   geom_line(aes(y = pdrb_LAS1, color = "IMLaS-1"), linewidth = 1.1) + -->
+  df_perbandingan_pdrb,
 
-<!--   geom_point(aes(y = pdrb_LAS1, color = "IMLaS-1"), size = 2.5) + -->
+  row.names = FALSE,
 
-<!--   geom_line(aes(y = pdrb_LAS1B, color = "IMLaS-1B"), linewidth = 1.1) + -->
+  caption = "Perbandingan PDRB BETIBEL (BAU vs. LAS1+2+3) Tahun 2045",
 
-<!--   geom_point(aes(y = pdrb_LAS1B, color = "IMLaS-1B"), size = 2.5) + -->
+  col.names = c("Parameter Indikator", "Nilai Simulasi"),
 
-<!--   geom_line(aes(y = pdrb_LAS12, color = "IMLaS-2"), linewidth = 1.1) + -->
+  align = c("l", "r")
 
-<!--   geom_point(aes(y = pdrb_LAS12, color = "IMLaS-2"), size = 2.5) + -->
+) %>%
 
-<!--   geom_line(aes(y = pdrb_LAS123, color = "IMLaS-3"), linewidth = 1.1) + -->
+  kableExtra::kable_styling(
 
-<!--   geom_point(aes(y = pdrb_LAS123, color = "IMLaS-3"), size = 2.5) + -->
+    bootstrap_options = c("striped", "hover", "condensed"),
 
-<!--   # --- Garis Penunjuk / Callout Pointer Lines (Gaya Excel) --- -->
+    full_width = FALSE,
 
-<!--   # Garis penunjuk nilai awal 2025 -->
+    position = "center"
 
-<!--   annotate("segment", x = 2025.2, xend = 2026.8, y = val_2025, yend = val_2025 + 40e6, color = "gray40", linewidth = 0.6) + -->
+  ) %>%
 
-<!--   # Garis penunjuk nilai akhir LAS123 2045 -->
+  kableExtra::row_spec(0, bold = TRUE, extra_css = "border-top: 2px solid #ccc; border-bottom: 2px solid #ccc;") %>%
 
-<!--   annotate("segment", x = 2044.8, xend = 2042.8, y = val_las_2045, yend = val_las_2045 + 30e6, color = "gray40", linewidth = 0.6) + -->
+  kableExtra::row_spec(4, bold = TRUE, background = "#EAEAEA") # Highlight khusus baris ke-4 (Persentase Kenaikan)
 
-<!--   # Garis penunjuk nilai akhir BAU 2045 -->
+```
 
-<!--   annotate("segment", x = 2044.8, xend = 2043.2, y = val_bau_2045, yend = val_bau_2045 - 35e6, color = "gray40", linewidth = 0.6) + -->
+## Pendapatan Per Kapita
 
-<!--   # --- Kotak Label Nilai (Excel Style Box) --- -->
+Proyeksi pendapatan masyarakat di wilayah BETIBEL didapat berdasarkan pendekatan koefisien kompensasi tenaga kerja (proporsi upah dan gaji terhadap PDRB) yang dihubungkan secara langsung dengan total PDRB proyeksi tahunan. Selanjutnya, proyeksi pendapatan tersebut dibagi dengan total penduduk BETIBEL untuk memperoleh proyeksi pendapatan per kapita masyarakat.
 
-<!--   # Label Awal 2025 -->
+Sejalan dengan pertumbuhan PDRB regional, penerapan berbagai tingkat skenario IMLaS terbukti mampu memberikan dorongan signifikan terhadap peningkatan pendapatan per kapita di wilayah studi dibandingkan kondisi Business As Usual (BAU).
 
-<!--   annotate("label", x = 2027.2, y = val_2025 + 42e6, label = lbl_2025, -->
+Intervensi skenario IMLaS-3 diproyeksikan mampu meningkatkan rerata laju pertumbuhan pendapatan per kapita BETIBEL menjadi [3,2%]{style="background-color: #ff0000; bold;"}. Penerapan skenario penuh IMLaS-3 ditahun terakhir simulasi menghasilkan selisih kenaikan pendapatan masyarakat keseluruhan BETIBEL sebesar Rp [39,49]{style="background-color: #ff0000; bold;"} juta per kapita, lebih tinggi dibandingkan skenario BAU pada tahun 2045 (peningkatan sekitar [5,23%]{style="background-color: #ff0000; bold;"}).
 
-<!--            fontface = "bold", fill = "#EAEAEA", color = "black", size = 4.2, label.padding = unit(0.4, "lines")) + -->
+```{r, income, echo = FALSE, warning=FALSE}
 
-<!--   # Label Akhir LAS123 2045 -->
+# ==============================================================================
 
-<!--   annotate("label", x = 2042.0, y = val_las_2045 + 32e6, label = lbl_las_2045, -->
+# PROYEKSI PENDAPATAN PER KAPITA - PERBAIKAN GRAFIK PRESISI TEPAT TITIK
 
-<!--            fontface = "bold", fill = "#EAEAEA", color = "black", size = 4.2, label.padding = unit(0.4, "lines")) + -->
+# ==============================================================================
 
-<!--   # Label Akhir BAU 2045 -->
+# 1. Proporsi Gaji & Upah terhadap PDRB
 
-<!--   annotate("label", x = 2042.5, y = val_bau_2045 - 37e6, label = lbl_bau_2045, -->
+proporsiupahgaji <- sum(upah_gaji, na.rm = TRUE) / sum(pdrb_IO, na.rm = TRUE)
 
-<!--            fontface = "bold", fill = "#EAEAEA", color = "black", size = 4.2, label.padding = unit(0.4, "lines")) + -->
+# 2. Hitung Income per Skenario
 
-<!--   # --- Skala dan Warna --- -->
+final_income <- plot_df %>%
 
-<!--   scale_color_manual( -->
+  rename_with(~ sub("^pdrb_", "income_", .x))
 
-<!--     name = "Scenario", -->
+final_income[, -1] <- final_income[, -1] * proporsiupahgaji
 
-<!--     values = c( -->
+# 3. Hitung Pendapatan per Kapita (Juta Rp / Jiwa)
 
-<!--       "BAU"    = "#D95F02", -->
+df_populasi <- populasiPenduduk
 
-<!--       "IMLaS-1"   = "#1B9E77", -->
+df_income_kapita <- final_income %>%
 
-<!--       "IMLaS-1B"  = "#00AEF2", -->
+  left_join(df_populasi, by = "Year") %>%
 
-<!--       "IMLaS-2"  = "#E7298A", -->
+  mutate(
 
-<!--       "IMLaS-3" = "#7570B3" -->
+    incomekapita_BAU    = income_BAU / Populasi,
 
-<!--     ) -->
+    incomekapita_LAS1   = income_LAS1 / Populasi,
 
-<!--   ) + -->
+    incomekapita_LAS1B  = income_LAS1B / Populasi,
 
-<!--   scale_x_continuous(breaks = seq(2025, 2045, by = 5), limits = c(2025.5, 2045.5)) + -->
+    incomekapita_LAS12  = income_LAS12 / Populasi,
 
-<!--   scale_y_continuous(labels = comma_format()) + # Menghilangkan format notasi ilmiah 3e+08 -->
+    incomekapita_LAS123 = income_LAS123 / Populasi
 
-<!--   # --- Judul dan Format Tema --- -->
+  )
 
-<!--   labs( -->
+write_xlsx(df_income_kapita, "Final_Income_SOLUSI_BETIBEL.xlsx")
 
-<!--     title = "Proyeksi PDRB 2025–2045", -->
+# 4. Reshape Data ke Format Long
 
-<!--     x = "Year", -->
+df_long_kapita <- df_income_kapita %>%
 
-<!--     y = "Total PDRB (Juta Rupiah)" -->
+  select(Year, starts_with("incomekapita_")) %>%
 
-<!--   ) + -->
+  pivot_longer(
 
-<!--   theme_minimal(base_size = 13) + -->
+    cols = starts_with("incomekapita_"),
 
-<!--   theme( -->
+    names_to = "Skenario",
 
-<!--     legend.position = "bottom", -->
+    values_to = "Income_Kapita"
 
-<!--     plot.title = element_text(face = "bold", hjust = 0.5, size = 15), -->
+  ) %>%
 
-<!--     panel.grid.minor = element_blank(), -->
+  mutate(
 
-<!--     axis.text = element_text(color = "black") -->
+    Skenario_Label = case_when(
 
-<!--   ) -->
+      Skenario == "incomekapita_BAU"    ~ "BAU",
 
-<!-- # Tampilkan Grafik -->
+      Skenario == "incomekapita_LAS1B"  ~ "IMLaS-1B",
 
-<!-- print(hasil_simulasi_label) -->
+      Skenario == "incomekapita_LAS12"  ~ "IMLaS-2",
 
-<!-- # ============================================================================== -->
+      Skenario == "incomekapita_LAS123" ~ "IMLaS-3"
 
-<!-- # TABEL PERBANDINGAN PDRB BETIBEL (BAU VS. IMLaS-3) TAHUN 2045 -->
+    ),
 
-<!-- # ============================================================================== -->
+    Skenario_Label = factor(Skenario_Label, levels = c("BAU", "IMLaS-1B", "IMLaS-2", "IMLaS-3"))
 
-<!-- # 1. Ambil Nilai Basis 2025 & Nilai Akhir 2045 PDRB -->
+  ) %>%
 
-<!-- pdrb_2025        <- plot_df$pdrb_BAU[plot_df$Year == thDasar] # Nilai 2025 sama untuk semua skenario -->
+  filter(!is.na(Skenario_Label))
 
-<!-- pdrb_bau_2045    <- plot_df$pdrb_BAU[plot_df$Year == thAkhir] -->
+# 5. Penentuan Titik Awal & Akhir Dinamis Presisi
 
-<!-- pdrb_las123_2045 <- plot_df$pdrb_LAS123[plot_df$Year == thAkhir] -->
+th_awal  <- min(df_long_kapita$Year, na.rm = TRUE) # 2025
 
-<!-- # 2. Hitung Rerata Laju Pertumbuhan Tahunan (CAGR)  -->
+th_akhir <- max(df_long_kapita$Year, na.rm = TRUE) # 2045
 
-<!-- n_tahun <- nThSimulasi -->
+# Ambil Nilai Tepat di Titik Awal (2025) & Akhir (2045)
 
-<!-- cagr_pdrb_bau    <- ((pdrb_bau_2045 / pdrb_2025)^(1 / n_tahun) - 1) * 100 -->
+val_awal_inc     <- df_long_kapita$Income_Kapita[df_long_kapita$Year == th_awal & df_long_kapita$Skenario_Label == "BAU"][1]
 
-<!-- cagr_pdrb_las123 <- ((pdrb_las123_2045 / pdrb_2025)^(1 / n_tahun) - 1) * 100 -->
+val_bau_akhir_inc <- df_long_kapita$Income_Kapita[df_long_kapita$Year == th_akhir & df_long_kapita$Skenario_Label == "BAU"][1]
 
-<!-- # 3. Hitung Persentase Kenaikan PDRB BAU vs IMLaS-3 pada Tahun 2045 -->
+val_las_akhir_inc <- df_long_kapita$Income_Kapita[df_long_kapita$Year == th_akhir & df_long_kapita$Skenario_Label == "IMLaS-3"][1]
 
-<!-- persen_kenaikan_pdrb_2045 <- ((pdrb_las123_2045 - pdrb_bau_2045) / pdrb_bau_2045) * 100 -->
+# Format Angka 2 Desimal
 
-<!-- # 4. Susun Data Frame Ringkasan PDRB -->
+lbl_awal_inc     <- number(val_awal_inc, accuracy = 0.01)
 
-<!-- df_perbandingan_pdrb <- data.frame( -->
+lbl_bau_akhir_inc <- number(val_bau_akhir_inc, accuracy = 0.01)
 
-<!--   Indikator = c( -->
+lbl_las_akhir_inc <- number(val_las_akhir_inc, accuracy = 0.01)
 
-<!--     "PDRB BAU 2045", -->
+# Skala Y Dinamis untuk Offset Proporsional
 
-<!--     "PDRB IMLaS-3 (LAS1+2+3) 2045", -->
+y_min_inc <- min(df_long_kapita$Income_Kapita, na.rm = TRUE)
 
-<!--     "Selisih Tambahan PDRB (Juta Rp)", -->
+y_max_inc <- max(df_long_kapita$Income_Kapita, na.rm = TRUE)
 
-<!--     "Persentase Kenaikan dibanding BAU (%)", -->
+y_range_inc <- y_max_inc - y_min_inc
 
-<!--     "Rerata Laju Pertumbuhan BAU (2025–2045)", -->
+offset_y_inc <- y_range_inc * 0.08  # Offset 8% proporsional dari skala Y
 
-<!--     "Rerata Laju Pertumbuhan IMLaS-3 (2025–2045)" -->
+# 6. Plot Grafik Presisi
 
-<!--   ), -->
+p_income_kapita <- ggplot(df_long_kapita, aes(x = Year, y = Income_Kapita, color = Skenario_Label, group = Skenario_Label)) +
 
-<!--   Nilai = c( -->
+  # --- Garis & Titik Data ---
 
-<!--     sprintf("Rp %s Juta", comma(pdrb_bau_2045)), -->
+  geom_line(linewidth = 1.1) +
 
-<!--     sprintf("Rp %s Juta", comma(pdrb_las123_2045)), -->
+  geom_point(size = 2.5) +
 
-<!--     sprintf("Rp %s Juta", comma(pdrb_las123_2045 - pdrb_bau_2045)), -->
+  # --- Garis Penunjuk / Callout Pointer Lines (Tepat di th_awal dan th_akhir) ---
 
-<!--     sprintf("+%.2f%%", persen_kenaikan_pdrb_2045), -->
+  # Garis penunjuk nilai awal (2025)
 
-<!--     sprintf("%.2f%% per tahun", cagr_pdrb_bau), -->
+  annotate("segment", x = th_awal + 0.2, xend = th_awal + 2.0,
 
-<!--     sprintf("%.2f%% per tahun", cagr_pdrb_las123) -->
+           y = val_awal_inc, yend = val_awal_inc + offset_y_inc,
 
-<!--   ) -->
+           color = "gray40", linewidth = 0.6) +
 
-<!-- ) -->
+  # Garis penunjuk nilai akhir LAS123
 
-<!-- # 5. Cetak Tabel HTML R Markdown -->
+  annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.5,
 
-<!-- knitr::kable( -->
+           y = val_las_akhir_inc, yend = val_las_akhir_inc + offset_y_inc,
 
-<!--   df_perbandingan_pdrb, -->
+           color = "gray40", linewidth = 0.6) +
 
-<!--   row.names = FALSE, -->
+  # Garis penunjuk nilai akhir BAU
 
-<!--   caption = "Perbandingan PDRB BETIBEL (BAU vs. LAS1+2+3) Tahun 2045", -->
+  annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.2,
 
-<!--   col.names = c("Parameter Indikator", "Nilai Simulasi"), -->
+           y = val_bau_akhir_inc, yend = val_bau_akhir_inc - offset_y_inc,
 
-<!--   align = c("l", "r") -->
+           color = "gray40", linewidth = 0.6) +
 
-<!-- ) %>% -->
+  # --- Kotak Label Nilai ---
 
-<!--   kableExtra::kable_styling( -->
+  # Label Titik Awal (2025)
 
-<!--     bootstrap_options = c("striped", "hover", "condensed"), -->
+  annotate("label", x = th_awal + 2.2, y = val_awal_inc + offset_y_inc + (y_range_inc * 0.02),
 
-<!--     full_width = FALSE, -->
+           label = lbl_awal_inc, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) +
 
-<!--     position = "center" -->
+  # Label Titik Akhir LAS123
 
-<!--   ) %>% -->
+  annotate("label", x = th_akhir - 3.2, y = val_las_akhir_inc + offset_y_inc + (y_range_inc * 0.02),
 
-<!--   kableExtra::row_spec(0, bold = TRUE, extra_css = "border-top: 2px solid #ccc; border-bottom: 2px solid #ccc;") %>% -->
+           label = lbl_las_akhir_inc, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) +
 
-<!--   kableExtra::row_spec(4, bold = TRUE, background = "#EAEAEA") # Highlight khusus baris ke-4 (Persentase Kenaikan) -->
+  # Label Titik Akhir BAU
 
-<!-- ``` -->
+  annotate("label", x = th_akhir - 3.0, y = val_bau_akhir_inc - offset_y_inc - (y_range_inc * 0.02),
 
-<!-- ## Pendapatan Per Kapita -->
+           label = lbl_bau_akhir_inc, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) +
 
-<!-- Proyeksi pendapatan masyarakat di wilayah BETIBEL didapat berdasarkan pendekatan koefisien kompensasi tenaga kerja (proporsi upah dan gaji terhadap PDRB) yang dihubungkan secara langsung dengan total PDRB proyeksi tahunan. Selanjutnya, proyeksi pendapatan tersebut dibagi dengan total penduduk BETIBEL untuk memperoleh proyeksi pendapatan per kapita masyarakat. -->
+  # --- Skala Warna & Sumbu ---
 
-<!-- Sejalan dengan pertumbuhan PDRB regional, penerapan berbagai tingkat skenario IMLaS terbukti mampu memberikan dorongan signifikan terhadap peningkatan pendapatan per kapita di wilayah studi dibandingkan kondisi Business As Usual (BAU). -->
+  scale_color_manual(
 
-<!-- Intervensi skenario IMLaS-3 diproyeksikan mampu meningkatkan rerata laju pertumbuhan pendapatan per kapita BETIBEL menjadi [3,2%]{style="background-color: #ff0000; bold;"}. Penerapan skenario penuh IMLaS-3 ditahun terakhir simulasi menghasilkan selisih kenaikan pendapatan masyarakat keseluruhan BETIBEL sebesar Rp [39,49]{style="background-color: #ff0000; bold;"} juta per kapita, lebih tinggi dibandingkan skenario BAU pada tahun 2045 (peningkatan sekitar [5,23%]{style="background-color: #ff0000; bold;"}). -->
+    name = NULL,
 
-<!-- ```{r, income, echo = FALSE, warning=FALSE} -->
+    values = c(
 
-<!-- # ============================================================================== -->
+      "BAU"      = "#4178BE",  # Biru
 
-<!-- # PROYEKSI PENDAPATAN PER KAPITA - PERBAIKAN GRAFIK PRESISI TEPAT TITIK -->
+      "IMLaS-1B" = "#C0392B",  # Merah
 
-<!-- # ============================================================================== -->
+      "IMLaS-2"  = "#7DCE13",  # Hijau
 
-<!-- # 1. Proporsi Gaji & Upah terhadap PDRB -->
+      "IMLaS-3"  = "#8E44AD"   # Ungu
 
-<!-- proporsiupahgaji <- sum(upah_gaji, na.rm = TRUE) / sum(pdrb_IO, na.rm = TRUE) -->
+    )
 
-<!-- # 2. Hitung Income per Skenario -->
+  ) +
 
-<!-- final_income <- plot_df %>% -->
+  scale_x_continuous(breaks = seq(thDasar, thAkhir, by = 5), limits = c(2023.5, 2050.5)) +
 
-<!--   rename_with(~ sub("^pdrb_", "income_", .x)) -->
+  scale_y_continuous(labels = number_format(accuracy = 0.01), limits = c(y_min_inc * 0.95, y_max_inc * 1.12)) +
 
-<!-- final_income[, -1] <- final_income[, -1] * proporsiupahgaji -->
+  # --- Judul dan Sumbu ---
 
-<!-- # 3. Hitung Pendapatan per Kapita (Juta Rp / Jiwa) -->
+  labs(
 
-<!-- df_populasi <- populasiPenduduk -->
+    title = "Proyeksi Pendapatan per Kapita 2025–2045",
 
-<!-- df_income_kapita <- final_income %>% -->
+    x = "Tahun",
 
-<!--   left_join(df_populasi, by = "Year") %>% -->
+    y = "Juta rupiah / kapita"
 
-<!--   mutate( -->
+  ) +
 
-<!--     incomekapita_BAU    = income_BAU / Populasi, -->
+  # --- Tema Tampilan ---
 
-<!--     incomekapita_LAS1   = income_LAS1 / Populasi, -->
+  theme_minimal(base_size = 13) +
 
-<!--     incomekapita_LAS1B  = income_LAS1B / Populasi, -->
+  theme(
 
-<!--     incomekapita_LAS12  = income_LAS12 / Populasi, -->
+    plot.title = element_text(face = "bold", hjust = 0.5, size = 15, color = "gray20"),
 
-<!--     incomekapita_LAS123 = income_LAS123 / Populasi -->
+    axis.title.y = element_text(color = "gray30", size = 12),
 
-<!--   ) -->
+    axis.text = element_text(color = "gray20"),
 
-<!-- write_xlsx(df_income_kapita, "Final_Income_SOLUSI_BETIBEL.xlsx") -->
+    legend.position = "bottom",
 
-<!-- # 4. Reshape Data ke Format Long -->
+    panel.grid.minor = element_blank(),
 
-<!-- df_long_kapita <- df_income_kapita %>% -->
+    panel.grid.major.x = element_blank()
 
-<!--   select(Year, starts_with("incomekapita_")) %>% -->
+  )
 
-<!--   pivot_longer( -->
+# Tampilkan Grafik
 
-<!--     cols = starts_with("incomekapita_"), -->
+print(p_income_kapita)
 
-<!--     names_to = "Skenario", -->
+# 5. Tabel Perbandingan BETIBEL 2045
 
-<!--     values_to = "Income_Kapita" -->
+# Ambil Nilai Basis 2025 & Nilai Akhir 2045
 
-<!--   ) %>% -->
+inc_2025           <- df_income_kapita$incomekapita_BAU[df_income_kapita$Year == thDasar] # Nilai 2025 sama untuk semua skenario
 
-<!--   mutate( -->
+income_bau_2045    <- df_income_kapita$incomekapita_BAU[df_income_kapita$Year == thAkhir]
 
-<!--     Skenario_Label = case_when( -->
+income_las123_2045 <- df_income_kapita$incomekapita_LAS123[df_income_kapita$Year == thAkhir]
 
-<!--       Skenario == "incomekapita_BAU"    ~ "BAU", -->
+# Hitung Rerata Laju Pertumbuhan Tahunan (CAGR) selama 20 Tahun (2025 ke 2045)
 
-<!--       Skenario == "incomekapita_LAS1B"  ~ "IMLaS-1B", -->
+n_tahun <- nThSimulasi
 
-<!--       Skenario == "incomekapita_LAS12"  ~ "IMLaS-2", -->
+cagr_bau    <- ((income_bau_2045 / inc_2025)^(1 / n_tahun) - 1) * 100
 
-<!--       Skenario == "incomekapita_LAS123" ~ "IMLaS-3" -->
+cagr_las123 <- ((income_las123_2045 / inc_2025)^(1 / n_tahun) - 1) * 100
 
-<!--     ), -->
+persen_kenaikan_2045 <- ((income_las123_2045 - income_bau_2045) / income_bau_2045) * 100
 
-<!--     Skenario_Label = factor(Skenario_Label, levels = c("BAU", "IMLaS-1B", "IMLaS-2", "IMLaS-3")) -->
+df_perbandingan_income <- data.frame(
 
-<!--   ) %>% -->
+  Indikator = c(
 
-<!--   filter(!is.na(Skenario_Label)) -->
+    "Income per Kapita BAU 2045",
 
-<!-- # 5. Penentuan Titik Awal & Akhir Dinamis Presisi -->
+    "Income per Kapita IMLaS-3 (LAS1+2+3) 2045",
 
-<!-- th_awal  <- min(df_long_kapita$Year, na.rm = TRUE) # 2025 -->
+    "Selisih Tambahan Income (Juta Rp)",
 
-<!-- th_akhir <- max(df_long_kapita$Year, na.rm = TRUE) # 2045 -->
+    "Persentase Kenaikan dibanding BAU (%)",
 
-<!-- # Ambil Nilai Tepat di Titik Awal (2025) & Akhir (2045) -->
+    "Rerata Laju Pertumbuhan BAU (2025–2045)",
 
-<!-- val_awal_inc     <- df_long_kapita$Income_Kapita[df_long_kapita$Year == th_awal & df_long_kapita$Skenario_Label == "BAU"][1] -->
+    "Rerata Laju Pertumbuhan IMLaS-3 (2025–2045)"
 
-<!-- val_bau_akhir_inc <- df_long_kapita$Income_Kapita[df_long_kapita$Year == th_akhir & df_long_kapita$Skenario_Label == "BAU"][1] -->
+  ),
 
-<!-- val_las_akhir_inc <- df_long_kapita$Income_Kapita[df_long_kapita$Year == th_akhir & df_long_kapita$Skenario_Label == "IMLaS-3"][1] -->
+  Nilai = c(
 
-<!-- # Format Angka 2 Desimal -->
+    sprintf("Rp %.2f Juta", income_bau_2045),
 
-<!-- lbl_awal_inc     <- number(val_awal_inc, accuracy = 0.01) -->
+    sprintf("Rp %.2f Juta", income_las123_2045),
 
-<!-- lbl_bau_akhir_inc <- number(val_bau_akhir_inc, accuracy = 0.01) -->
+    sprintf("Rp %.2f Juta", income_las123_2045 - income_bau_2045),
 
-<!-- lbl_las_akhir_inc <- number(val_las_akhir_inc, accuracy = 0.01) -->
+    sprintf("+%.2f%%", persen_kenaikan_2045),
 
-<!-- # Skala Y Dinamis untuk Offset Proporsional -->
+    sprintf("%.2f%%", cagr_bau),
 
-<!-- y_min_inc <- min(df_long_kapita$Income_Kapita, na.rm = TRUE) -->
+    sprintf("%.2f%%", cagr_las123)
 
-<!-- y_max_inc <- max(df_long_kapita$Income_Kapita, na.rm = TRUE) -->
+  )
 
-<!-- y_range_inc <- y_max_inc - y_min_inc -->
+)
 
-<!-- offset_y_inc <- y_range_inc * 0.08  # Offset 8% proporsional dari skala Y -->
+# Cetak Tabel HTML R Markdown
 
-<!-- # 6. Plot Grafik Presisi -->
+knitr::kable(
 
-<!-- p_income_kapita <- ggplot(df_long_kapita, aes(x = Year, y = Income_Kapita, color = Skenario_Label, group = Skenario_Label)) + -->
+  df_perbandingan_income,
 
-<!--   # --- Garis & Titik Data --- -->
+  row.names = FALSE,
 
-<!--   geom_line(linewidth = 1.1) + -->
+  caption = "Perbandingan Income Masyarakat BETIBEL (BAU vs. LAS1+2+3) Tahun 2045",
 
-<!--   geom_point(size = 2.5) + -->
+  col.names = c("Parameter Indikator", "Nilai Simulasi"),
 
-<!--   # --- Garis Penunjuk / Callout Pointer Lines (Tepat di th_awal dan th_akhir) --- -->
+  align = c("l", "r")
 
-<!--   # Garis penunjuk nilai awal (2025) -->
+) %>%
 
-<!--   annotate("segment", x = th_awal + 0.2, xend = th_awal + 2.0,  -->
+  kableExtra::kable_styling(
 
-<!--            y = val_awal_inc, yend = val_awal_inc + offset_y_inc, -->
+    bootstrap_options = c("striped", "hover", "condensed"),
 
-<!--            color = "gray40", linewidth = 0.6) + -->
+    full_width = FALSE,
 
-<!--   # Garis penunjuk nilai akhir LAS123  -->
+    position = "center"
 
-<!--   annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.5,  -->
+  ) %>%
 
-<!--            y = val_las_akhir_inc, yend = val_las_akhir_inc + offset_y_inc, -->
+  kableExtra::row_spec(0, bold = TRUE, extra_css = "border-top: 2px solid #ccc; border-bottom: 2px solid #ccc;") %>%
 
-<!--            color = "gray40", linewidth = 0.6) + -->
+  kableExtra::row_spec(4, bold = TRUE, background = "#EAEAEA") # Highlight baris ke-6 (Persentase Kenaikan)
 
-<!--   # Garis penunjuk nilai akhir BAU  -->
-
-<!--   annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.2,  -->
-
-<!--            y = val_bau_akhir_inc, yend = val_bau_akhir_inc - offset_y_inc, -->
-
-<!--            color = "gray40", linewidth = 0.6) + -->
-
-<!--   # --- Kotak Label Nilai --- -->
-
-<!--   # Label Titik Awal (2025) -->
-
-<!--   annotate("label", x = th_awal + 2.2, y = val_awal_inc + offset_y_inc + (y_range_inc * 0.02),  -->
-
-<!--            label = lbl_awal_inc, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) + -->
-
-<!--   # Label Titik Akhir LAS123  -->
-
-<!--   annotate("label", x = th_akhir - 3.2, y = val_las_akhir_inc + offset_y_inc + (y_range_inc * 0.02),  -->
-
-<!--            label = lbl_las_akhir_inc, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) + -->
-
-<!--   # Label Titik Akhir BAU  -->
-
-<!--   annotate("label", x = th_akhir - 3.0, y = val_bau_akhir_inc - offset_y_inc - (y_range_inc * 0.02),  -->
-
-<!--            label = lbl_bau_akhir_inc, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) + -->
-
-<!--   # --- Skala Warna & Sumbu --- -->
-
-<!--   scale_color_manual( -->
-
-<!--     name = NULL, -->
-
-<!--     values = c( -->
-
-<!--       "BAU"      = "#4178BE",  # Biru -->
-
-<!--       "IMLaS-1B" = "#C0392B",  # Merah -->
-
-<!--       "IMLaS-2"  = "#7DCE13",  # Hijau -->
-
-<!--       "IMLaS-3"  = "#8E44AD"   # Ungu -->
-
-<!--     ) -->
-
-<!--   ) + -->
-
-<!--   scale_x_continuous(breaks = seq(thDasar, thAkhir, by = 5), limits = c(2023.5, 2050.5)) + -->
-
-<!--   scale_y_continuous(labels = number_format(accuracy = 0.01), limits = c(y_min_inc * 0.95, y_max_inc * 1.12)) + -->
-
-<!--   # --- Judul dan Sumbu --- -->
-
-<!--   labs( -->
-
-<!--     title = "Proyeksi Pendapatan per Kapita 2025–2045", -->
-
-<!--     x = "Tahun", -->
-
-<!--     y = "Juta rupiah / kapita" -->
-
-<!--   ) + -->
-
-<!--   # --- Tema Tampilan --- -->
-
-<!--   theme_minimal(base_size = 13) + -->
-
-<!--   theme( -->
-
-<!--     plot.title = element_text(face = "bold", hjust = 0.5, size = 15, color = "gray20"), -->
-
-<!--     axis.title.y = element_text(color = "gray30", size = 12), -->
-
-<!--     axis.text = element_text(color = "gray20"), -->
-
-<!--     legend.position = "bottom", -->
-
-<!--     panel.grid.minor = element_blank(), -->
-
-<!--     panel.grid.major.x = element_blank() -->
-
-<!--   ) -->
-
-<!-- # Tampilkan Grafik -->
-
-<!-- print(p_income_kapita) -->
-
-<!-- # 5. Tabel Perbandingan BETIBEL 2045 -->
-
-<!-- # Ambil Nilai Basis 2025 & Nilai Akhir 2045 -->
-
-<!-- inc_2025           <- df_income_kapita$incomekapita_BAU[df_income_kapita$Year == thDasar] # Nilai 2025 sama untuk semua skenario -->
-
-<!-- income_bau_2045    <- df_income_kapita$incomekapita_BAU[df_income_kapita$Year == thAkhir] -->
-
-<!-- income_las123_2045 <- df_income_kapita$incomekapita_LAS123[df_income_kapita$Year == thAkhir] -->
-
-<!-- # Hitung Rerata Laju Pertumbuhan Tahunan (CAGR) selama 20 Tahun (2025 ke 2045) -->
-
-<!-- n_tahun <- nThSimulasi -->
-
-<!-- cagr_bau    <- ((income_bau_2045 / inc_2025)^(1 / n_tahun) - 1) * 100 -->
-
-<!-- cagr_las123 <- ((income_las123_2045 / inc_2025)^(1 / n_tahun) - 1) * 100 -->
-
-<!-- persen_kenaikan_2045 <- ((income_las123_2045 - income_bau_2045) / income_bau_2045) * 100 -->
-
-<!-- df_perbandingan_income <- data.frame( -->
-
-<!--   Indikator = c( -->
-
-<!--     "Income per Kapita BAU 2045", -->
-
-<!--     "Income per Kapita IMLaS-3 (LAS1+2+3) 2045", -->
-
-<!--     "Selisih Tambahan Income (Juta Rp)", -->
-
-<!--     "Persentase Kenaikan dibanding BAU (%)", -->
-
-<!--     "Rerata Laju Pertumbuhan BAU (2025–2045)", -->
-
-<!--     "Rerata Laju Pertumbuhan IMLaS-3 (2025–2045)" -->
-
-<!--   ), -->
-
-<!--   Nilai = c( -->
-
-<!--     sprintf("Rp %.2f Juta", income_bau_2045), -->
-
-<!--     sprintf("Rp %.2f Juta", income_las123_2045), -->
-
-<!--     sprintf("Rp %.2f Juta", income_las123_2045 - income_bau_2045), -->
-
-<!--     sprintf("+%.2f%%", persen_kenaikan_2045), -->
-
-<!--     sprintf("%.2f%%", cagr_bau), -->
-
-<!--     sprintf("%.2f%%", cagr_las123) -->
-
-<!--   ) -->
-
-<!-- ) -->
-
-<!-- # Cetak Tabel HTML R Markdown -->
-
-<!-- knitr::kable( -->
-
-<!--   df_perbandingan_income, -->
-
-<!--   row.names = FALSE, -->
-
-<!--   caption = "Perbandingan Income Masyarakat BETIBEL (BAU vs. LAS1+2+3) Tahun 2045", -->
-
-<!--   col.names = c("Parameter Indikator", "Nilai Simulasi"), -->
-
-<!--   align = c("l", "r") -->
-
-<!-- ) %>% -->
-
-<!--   kableExtra::kable_styling( -->
-
-<!--     bootstrap_options = c("striped", "hover", "condensed"), -->
-
-<!--     full_width = FALSE, -->
-
-<!--     position = "center" -->
-
-<!--   ) %>% -->
-
-<!--   kableExtra::row_spec(0, bold = TRUE, extra_css = "border-top: 2px solid #ccc; border-bottom: 2px solid #ccc;") %>% -->
-
-<!--   kableExtra::row_spec(4, bold = TRUE, background = "#EAEAEA") # Highlight baris ke-6 (Persentase Kenaikan) -->
-
-<!-- ``` -->
+```
 
 <!-- ## Pendapatan Masyarakat Pesisir per Kapita -->
 
@@ -3246,7 +3267,7 @@ print(p_bar_cagr_ksm)
 
 <!-- # 2. Gabungkan dengan Data Populasi Pesisir (Juta Rp / Jiwa) -->
 
-<!-- df_populasi_pesisir <- populasiPendudukPesisir  -->
+<!-- df_populasi_pesisir <- populasiPendudukPesisir -->
 
 <!-- df_income_pesisir <- final_income_pesisir %>% -->
 
@@ -3352,7 +3373,7 @@ print(p_bar_cagr_ksm)
 
 <!--   # Garis penunjuk nilai awal 2025 (Kiri) -->
 
-<!--   annotate("segment", x = th_awal + 0.2, xend = th_awal + 2.0,  -->
+<!--   annotate("segment", x = th_awal + 0.2, xend = th_awal + 2.0, -->
 
 <!--            y = val_awal_pes, yend = val_awal_pes + offset_y_pes, -->
 
@@ -3360,7 +3381,7 @@ print(p_bar_cagr_ksm)
 
 <!--   # Garis penunjuk nilai akhir LAS123  (Kanan Atas) -->
 
-<!--   annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.5,  -->
+<!--   annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.5, -->
 
 <!--            y = val_las_akhir_pes, yend = val_las_akhir_pes + offset_y_pes, -->
 
@@ -3368,7 +3389,7 @@ print(p_bar_cagr_ksm)
 
 <!--   # Garis penunjuk nilai akhir BAU  (Kanan Bawah) -->
 
-<!--   annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.2,  -->
+<!--   annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.2, -->
 
 <!--            y = val_bau_akhir_pes, yend = val_bau_akhir_pes - offset_y_pes, -->
 
@@ -3378,19 +3399,19 @@ print(p_bar_cagr_ksm)
 
 <!--   # Label Titik Awal (2025) -->
 
-<!--   annotate("label", x = th_awal + 2.2, y = val_awal_pes + offset_y_pes + (y_range_pes * 0.02),  -->
+<!--   annotate("label", x = th_awal + 2.2, y = val_awal_pes + offset_y_pes + (y_range_pes * 0.02), -->
 
 <!--            label = lbl_awal_pes, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) + -->
 
-<!--   # Label Titik Akhir LAS123  -->
+<!--   # Label Titik Akhir LAS123 -->
 
-<!--   annotate("label", x = th_akhir - 3.2, y = val_las_akhir_pes + offset_y_pes + (y_range_pes * 0.02),  -->
+<!--   annotate("label", x = th_akhir - 3.2, y = val_las_akhir_pes + offset_y_pes + (y_range_pes * 0.02), -->
 
 <!--            label = lbl_las_akhir_pes, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) + -->
 
-<!--   # Label Titik Akhir BAU  -->
+<!--   # Label Titik Akhir BAU -->
 
-<!--   annotate("label", x = th_akhir - 3.0, y = val_bau_akhir_pes - offset_y_pes - (y_range_pes * 0.02),  -->
+<!--   annotate("label", x = th_akhir - 3.0, y = val_bau_akhir_pes - offset_y_pes - (y_range_pes * 0.02), -->
 
 <!--            label = lbl_bau_akhir_pes, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) + -->
 
@@ -3530,1474 +3551,1474 @@ print(p_bar_cagr_ksm)
 
 <!-- ``` -->
 
-<!-- ## Total Keuntungan Usaha -->
+## Total Keuntungan Usaha
 
-<!-- Proyeksi total keuntungan usaha regional dihitung berdasarkan proporsi Surplus Usaha Bruto (Gross Operating Surplus) terhadap total PDRB, yang kemudian diselaraskan dengan proyeksi PDRB. Indikator ini mencerminkan porsi nilai tambah ekonomi yang diperoleh para pelaku usaha dan pemilik modal atas investasi serta aktivitas bisnis di wilayah BETIBEL. -->
+Proyeksi total keuntungan usaha regional dihitung berdasarkan proporsi Surplus Usaha Bruto (Gross Operating Surplus) terhadap total PDRB, yang kemudian diselaraskan dengan proyeksi PDRB. Indikator ini mencerminkan porsi nilai tambah ekonomi yang diperoleh para pelaku usaha dan pemilik modal atas investasi serta aktivitas bisnis di wilayah BETIBEL.
 
-<!-- Tanpa adanya intervensi kebijakan perekonomian regional, keuntungan usaha diproyeksikan tumbuh secara alamiah hingga mencapai Rp [291,38]{style="background-color: #ff0000; bold;"} triliun pada tahun 2045. Sedangkan dengan adanya penerapan skenario IMLAS menghasilkan capaian tertinggi nilai proyeksi keuntungan usaha mencapai Rp306,63</span> triliun pada akhir periode simulasi tahun 2045. Menerapkan skenario IMLaS-3 berpotensi memberikan tambahan keuntungan usaha sebesar Rp [15,25]{style="background-color: #ff0000; bold;"} triliun lebih tinggi dibandingkan skenario BAU pada tahun 2045. -->
+Tanpa adanya intervensi kebijakan perekonomian regional, keuntungan usaha diproyeksikan tumbuh secara alamiah hingga mencapai Rp [291,38]{style="background-color: #ff0000; bold;"} triliun pada tahun 2045. Sedangkan dengan adanya penerapan skenario IMLAS menghasilkan capaian tertinggi nilai proyeksi keuntungan usaha mencapai Rp306,63</span> triliun pada akhir periode simulasi tahun 2045. Menerapkan skenario IMLaS-3 berpotensi memberikan tambahan keuntungan usaha sebesar Rp [15,25]{style="background-color: #ff0000; bold;"} triliun lebih tinggi dibandingkan skenario BAU pada tahun 2045.
 
-<!-- Pendapatan keuntungan usaha menggambarkan manfaat ekonomi yang diterima oleh pelaku usaha sebagai hasil dari perkembangan aktivitas ekonomi di suatu wilayah. Grafik di bawah menunjukkan bahwa di akhir periode tahun 2045, potensi keuntungan usaha regional dapat ditingkatkan menjadi [5,2%]{style="background-color: #ff0000; bold;"} lebih besar dengan menerapkan skenario IMLaS-3 dibanding skenario BaU. Melalui penerapan intervensi IMLaS-3, keuntungan usaha regional di BETIBEL secara rata-rata diproyeksikan [4,5%]{style="background-color: #ff0000; bold;"} lebih tinggi dibandingkan jika wilayah berjalan dengan skenario BAU. -->
+Pendapatan keuntungan usaha menggambarkan manfaat ekonomi yang diterima oleh pelaku usaha sebagai hasil dari perkembangan aktivitas ekonomi di suatu wilayah. Grafik di bawah menunjukkan bahwa di akhir periode tahun 2045, potensi keuntungan usaha regional dapat ditingkatkan menjadi [5,2%]{style="background-color: #ff0000; bold;"} lebih besar dengan menerapkan skenario IMLaS-3 dibanding skenario BaU. Melalui penerapan intervensi IMLaS-3, keuntungan usaha regional di BETIBEL secara rata-rata diproyeksikan [4,5%]{style="background-color: #ff0000; bold;"} lebih tinggi dibandingkan jika wilayah berjalan dengan skenario BAU.
 
-<!-- ```{r, untung, echo = FALSE, warning=FALSE} -->
+```{r, untung, echo = FALSE, warning=FALSE}
 
-<!-- # proporsi surplus usaha bruto -->
+# proporsi surplus usaha bruto
 
-<!-- surplus <- as.numeric(io[baris_surplus, kolom_Sektor]) -->
+surplus <- as.numeric(io[baris_surplus, kolom_Sektor])
 
-<!-- surplus[is.na(surplus)] <- 0 -->
+surplus[is.na(surplus)] <- 0
 
-<!-- propSurplus <- sum(surplus) / sum(pdrb_IO) -->
+propSurplus <- sum(surplus) / sum(pdrb_IO)
 
-<!-- final_surplus <- plot_df -->
+final_surplus <- plot_df
 
-<!-- final_surplus <- final_surplus %>% -->
+final_surplus <- final_surplus %>%
 
-<!--   rename_with(~ sub("^pdrb_", "surplus_", .x)) -->
+  rename_with(~ sub("^pdrb_", "surplus_", .x))
 
-<!-- final_surplus[, -1] <- final_surplus[, -1] * propSurplus -->
+final_surplus[, -1] <- final_surplus[, -1] * propSurplus
 
-<!-- write_xlsx(final_surplus, "Final_Surplus_SOLUSI_BETIBEL.xlsx") -->
+write_xlsx(final_surplus, "Final_Surplus_SOLUSI_BETIBEL.xlsx")
 
-<!-- knitr::kable( -->
+knitr::kable(
 
-<!--   final_surplus, -->
+  final_surplus,
 
-<!--   row.names = FALSE, # MENGHILANGKAN KOLOM NOMOR BARIS DI PALING KIRI -->
+  row.names = FALSE, # MENGHILANGKAN KOLOM NOMOR BARIS DI PALING KIRI
 
-<!--   caption = "Total Keuntungan Usaha (Juta Rupiah)", # <-- Judul Tabel -->
+  caption = "Total Keuntungan Usaha (Juta Rupiah)", # <-- Judul Tabel
 
-<!--   digits = 2, -->
+  digits = 2,
 
-<!--   format.args = list(big.mark = ","), -->
+  format.args = list(big.mark = ","),
 
-<!--   col.names = c("Year","BAU", "LAS 1", "LAS 1B", "LAS 12", "LAS 123"), -->
+  col.names = c("Year","BAU", "LAS 1", "LAS 1B", "LAS 12", "LAS 123"),
 
-<!--   align = c("c", "r", "r", "r", "r", "r") -->
+  align = c("c", "r", "r", "r", "r", "r")
 
-<!-- ) -->
+)
 
-<!-- # 1. Transformasi Data Keuntungan Usaha -->
+# 1. Transformasi Data Keuntungan Usaha
 
-<!-- df_long <- final_surplus %>% -->
+df_long <- final_surplus %>%
 
-<!--   pivot_longer( -->
+  pivot_longer(
 
-<!--     cols = starts_with("surplus_"), -->
+    cols = starts_with("surplus_"),
 
-<!--     names_to = "Skenario", -->
+    names_to = "Skenario",
 
-<!--     values_to = "Surplus" -->
+    values_to = "Surplus"
 
-<!--   ) -->
+  )
 
-<!-- # 2. Penentuan Titik Awal dan Titik Akhir Dinamis -->
+# 2. Penentuan Titik Awal dan Titik Akhir Dinamis
 
-<!-- th_awal  <- min(df_long$Year, na.rm = TRUE) -->
+th_awal  <- min(df_long$Year, na.rm = TRUE)
 
-<!-- th_akhir <- max(df_long$Year, na.rm = TRUE) -->
+th_akhir <- max(df_long$Year, na.rm = TRUE)
 
-<!-- # Ambil Nilai Numerik Tepat di Titik Awal & Akhir -->
+# Ambil Nilai Numerik Tepat di Titik Awal & Akhir
 
-<!-- val_awal     <- df_long$Surplus[df_long$Year == th_awal & df_long$Skenario == "surplus_BAU"][1] -->
+val_awal     <- df_long$Surplus[df_long$Year == th_awal & df_long$Skenario == "surplus_BAU"][1]
 
-<!-- val_bau_akhir <- df_long$Surplus[df_long$Year == th_akhir & df_long$Skenario == "surplus_BAU"][1] -->
+val_bau_akhir <- df_long$Surplus[df_long$Year == th_akhir & df_long$Skenario == "surplus_BAU"][1]
 
-<!-- val_las_akhir <- df_long$Surplus[df_long$Year == th_akhir & df_long$Skenario == "surplus_LAS123"][1] -->
+val_las_akhir <- df_long$Surplus[df_long$Year == th_akhir & df_long$Skenario == "surplus_LAS123"][1]
 
-<!-- # Format Angka dengan Pemisah Koma -->
+# Format Angka dengan Pemisah Koma
 
-<!-- lbl_awal     <- comma(val_awal) -->
+lbl_awal     <- comma(val_awal)
 
-<!-- lbl_bau_akhir <- comma(val_bau_akhir) -->
+lbl_bau_akhir <- comma(val_bau_akhir)
 
-<!-- lbl_las_akhir <- comma(val_las_akhir) -->
+lbl_las_akhir <- comma(val_las_akhir)
 
-<!-- # 3. Hitung Range Sumbu Y Otomatis untuk Offset Proporsional -->
+# 3. Hitung Range Sumbu Y Otomatis untuk Offset Proporsional
 
-<!-- y_min_data <- min(df_long$Surplus, na.rm = TRUE) -->
+y_min_data <- min(df_long$Surplus, na.rm = TRUE)
 
-<!-- y_max_data <- max(df_long$Surplus, na.rm = TRUE) -->
+y_max_data <- max(df_long$Surplus, na.rm = TRUE)
 
-<!-- y_range    <- y_max_data - y_min_data -->
+y_range    <- y_max_data - y_min_data
 
-<!-- # Offset proporsional (5% - 8% dari total rentang sumbu Y) -->
+# Offset proporsional (5% - 8% dari total rentang sumbu Y)
 
-<!-- offset_y   <- y_range * 0.08  -->
+offset_y   <- y_range * 0.08
 
-<!-- # 4. Plot Grafik dengan Koordinat Presisi -->
+# 4. Plot Grafik dengan Koordinat Presisi
 
-<!-- p_keuntungan_usaha <- ggplot(df_long, aes(x = Year, y = Surplus, color = Skenario, group = Skenario)) + -->
+p_keuntungan_usaha <- ggplot(df_long, aes(x = Year, y = Surplus, color = Skenario, group = Skenario)) +
 
-<!--   # --- Garis & Titik Data --- -->
+  # --- Garis & Titik Data ---
 
-<!--   geom_line(linewidth = 1.1) + -->
+  geom_line(linewidth = 1.1) +
 
-<!--   geom_point(size = 2.5) + -->
+  geom_point(size = 2.5) +
 
-<!--   # --- Garis Penunjuk / Callout Pointer Lines (Presisi pada th_awal dan th_akhir) --- -->
+  # --- Garis Penunjuk / Callout Pointer Lines (Presisi pada th_awal dan th_akhir) ---
 
-<!--   # Garis penunjuk nilai awal (Kiri Atas) -->
+  # Garis penunjuk nilai awal (Kiri Atas)
 
-<!--   annotate("segment", x = th_awal + 0.2, xend = th_awal + 2.0,  -->
+  annotate("segment", x = th_awal + 0.2, xend = th_awal + 2.0,
 
-<!--            y = val_awal, yend = val_awal + offset_y, -->
+           y = val_awal, yend = val_awal + offset_y,
 
-<!--            color = "gray40", linewidth = 0.6) + -->
+           color = "gray40", linewidth = 0.6) +
 
-<!--   # Garis penunjuk nilai akhir LAS123 (Kanan Atas) -->
+  # Garis penunjuk nilai akhir LAS123 (Kanan Atas)
 
-<!--   annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.5,  -->
+  annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.5,
 
-<!--            y = val_las_akhir, yend = val_las_akhir + offset_y, -->
+           y = val_las_akhir, yend = val_las_akhir + offset_y,
 
-<!--            color = "gray40", linewidth = 0.6) + -->
+           color = "gray40", linewidth = 0.6) +
 
-<!--   # Garis penunjuk nilai akhir BAU (Kanan Bawah) -->
+  # Garis penunjuk nilai akhir BAU (Kanan Bawah)
 
-<!--   annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.2,  -->
+  annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.2,
 
-<!--            y = val_bau_akhir, yend = val_bau_akhir - offset_y, -->
+           y = val_bau_akhir, yend = val_bau_akhir - offset_y,
 
-<!--            color = "gray40", linewidth = 0.6) + -->
+           color = "gray40", linewidth = 0.6) +
 
-<!--   # --- Kotak Label Nilai (Presisi) --- -->
+  # --- Kotak Label Nilai (Presisi) ---
 
-<!--   # Label Titik Awal -->
+  # Label Titik Awal
 
-<!--   annotate("label", x = th_awal + 2.2, y = val_awal + offset_y + (y_range * 0.02), label = lbl_awal, -->
+  annotate("label", x = th_awal + 2.2, y = val_awal + offset_y + (y_range * 0.02), label = lbl_awal,
 
-<!--            fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) + -->
+           fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) +
 
-<!--   # Label Titik Akhir LAS123 -->
+  # Label Titik Akhir LAS123
 
-<!--   annotate("label", x = th_akhir - 3.2, y = val_las_akhir + offset_y + (y_range * 0.02), label = lbl_las_akhir, -->
+  annotate("label", x = th_akhir - 3.2, y = val_las_akhir + offset_y + (y_range * 0.02), label = lbl_las_akhir,
 
-<!--            fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) + -->
+           fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) +
 
-<!--   # Label Titik Akhir BAU -->
+  # Label Titik Akhir BAU
 
-<!--   annotate("label", x = th_akhir - 3.0, y = val_bau_akhir - offset_y - (y_range * 0.02), label = lbl_bau_akhir, -->
+  annotate("label", x = th_akhir - 3.0, y = val_bau_akhir - offset_y - (y_range * 0.02), label = lbl_bau_akhir,
 
-<!--            fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) + -->
+           fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) +
 
-<!--   # --- Skala dan Warna Legenda --- -->
+  # --- Skala dan Warna Legenda ---
 
-<!--   scale_color_manual( -->
+  scale_color_manual(
 
-<!--     name = NULL, -->
+    name = NULL,
 
-<!--     values = c( -->
+    values = c(
 
-<!--       "surplus_BAU"    = "#4178BE",  # Biru -->
+      "surplus_BAU"    = "#4178BE",  # Biru
 
-<!--       "surplus_LAS1"   = "#C0392B",  # Merah -->
+      "surplus_LAS1"   = "#C0392B",  # Merah
 
-<!--       "surplus_LAS1B"  = "#27AE60",  # Hijau -->
+      "surplus_LAS1B"  = "#27AE60",  # Hijau
 
-<!--       "surplus_LAS12"  = "#F39C12",  # Oranye -->
+      "surplus_LAS12"  = "#F39C12",  # Oranye
 
-<!--       "surplus_LAS123" = "#8E44AD"   # Ungu -->
+      "surplus_LAS123" = "#8E44AD"   # Ungu
 
-<!--     ), -->
+    ),
 
-<!--     labels = c( -->
+    labels = c(
 
-<!--       "surplus_BAU"    = "BAU", -->
+      "surplus_BAU"    = "BAU",
 
-<!--       "surplus_LAS1"   = "IMLaS-1", -->
+      "surplus_LAS1"   = "IMLaS-1",
 
-<!--       "surplus_LAS1B"  = "IMLaS-1B", -->
+      "surplus_LAS1B"  = "IMLaS-1B",
 
-<!--       "surplus_LAS12"  = "IMLaS-2", -->
+      "surplus_LAS12"  = "IMLaS-2",
 
-<!--       "surplus_LAS123" = "IMLaS-3" -->
+      "surplus_LAS123" = "IMLaS-3"
 
-<!--     ) -->
+    )
 
-<!--   ) + -->
+  ) +
 
-<!--   scale_x_continuous(breaks = seq(thDasar, thAkhir, by = 5), limits = c(2023.5, 2050)) + -->
+  scale_x_continuous(breaks = seq(thDasar, thAkhir, by = 5), limits = c(2023.5, 2050)) +
 
-<!--   scale_y_continuous(labels = comma_format(), limits = c(y_min_data * 0.95, y_max_data * 1.12)) + -->
+  scale_y_continuous(labels = comma_format(), limits = c(y_min_data * 0.95, y_max_data * 1.12)) +
 
-<!--   # --- Judul dan Sumbu --- -->
+  # --- Judul dan Sumbu ---
 
-<!--   labs( -->
+  labs(
 
-<!--     title = "Proyeksi Keuntungan Usaha Regional\n2025–2045", -->
+    title = "Proyeksi Keuntungan Usaha Regional\n2025–2045",
 
-<!--     x = "Tahun", -->
+    x = "Tahun",
 
-<!--     y = "Total Keuntungan Usaha (Juta Rupiah)" -->
+    y = "Total Keuntungan Usaha (Juta Rupiah)"
 
-<!--   ) + -->
+  ) +
 
-<!--   # --- Tema Tampilan --- -->
+  # --- Tema Tampilan ---
 
-<!--   theme_minimal(base_size = 13) + -->
+  theme_minimal(base_size = 13) +
 
-<!--   theme( -->
+  theme(
 
-<!--     plot.title = element_text(face = "bold", hjust = 0.5, size = 15, color = "gray20"), -->
+    plot.title = element_text(face = "bold", hjust = 0.5, size = 15, color = "gray20"),
 
-<!--     axis.title.y = element_text(color = "gray30", size = 12), -->
+    axis.title.y = element_text(color = "gray30", size = 12),
 
-<!--     axis.text = element_text(color = "gray20"), -->
+    axis.text = element_text(color = "gray20"),
 
-<!--     legend.position = "bottom", -->
+    legend.position = "bottom",
 
-<!--     panel.grid.minor = element_blank(), -->
+    panel.grid.minor = element_blank(),
 
-<!--     panel.grid.major.x = element_blank() -->
+    panel.grid.major.x = element_blank()
 
-<!--   ) -->
+  )
 
-<!-- # Tampilkan Grafik -->
+# Tampilkan Grafik
 
-<!-- print(p_keuntungan_usaha) -->
+print(p_keuntungan_usaha)
 
-<!-- # Hitung Persentase Pertumbuhan Tambahan -->
+# Hitung Persentase Pertumbuhan Tambahan
 
-<!-- n_tahun <- nThSimulasi -->
+n_tahun <- nThSimulasi
 
-<!-- cagr_bau_surplus    <- ((val_bau_2045 / val_2025)^(1 / n_tahun) - 1) * 100 -->
+cagr_bau_surplus    <- ((val_bau_2045 / val_2025)^(1 / n_tahun) - 1) * 100
 
-<!-- cagr_las123_surplus <- ((val_las_2045 / val_2025)^(1 / n_tahun) - 1) * 100 -->
+cagr_las123_surplus <- ((val_las_2045 / val_2025)^(1 / n_tahun) - 1) * 100
 
-<!-- persen_kenaikan_surplus_2045 <- ((val_las_2045 - val_bau_2045) / val_bau_2045) * 100 -->
+persen_kenaikan_surplus_2045 <- ((val_las_2045 - val_bau_2045) / val_bau_2045) * 100
 
-<!-- # Susun Data Frame Ringkasan 4 Baris -->
+# Susun Data Frame Ringkasan 4 Baris
 
-<!-- df_perbandingan_surplus <- data.frame( -->
+df_perbandingan_surplus <- data.frame(
 
-<!--   Indikator = c( -->
+  Indikator = c(
 
-<!--     "Total Keuntungan Usaha BAU 2045", -->
+    "Total Keuntungan Usaha BAU 2045",
 
-<!--     "Total Keuntungan Usaha IMLaS-3 (LAS1+2+3) 2045", -->
+    "Total Keuntungan Usaha IMLaS-3 (LAS1+2+3) 2045",
 
-<!--     "Selisih Tambahan Keuntungan Usaha (Juta Rp)", -->
+    "Selisih Tambahan Keuntungan Usaha (Juta Rp)",
 
-<!--     "Persentase Kenaikan dibanding BAU (%)", -->
+    "Persentase Kenaikan dibanding BAU (%)",
 
-<!--     "Rerata Laju Pertumbuhan BAU (2025–2045)", -->
+    "Rerata Laju Pertumbuhan BAU (2025–2045)",
 
-<!--     "Rerata Laju Pertumbuhan IMLaS-3 (2025–2045)" -->
+    "Rerata Laju Pertumbuhan IMLaS-3 (2025–2045)"
 
-<!--   ), -->
+  ),
 
-<!--   Nilai = c( -->
+  Nilai = c(
 
-<!--     sprintf("Rp %s Juta", comma(val_bau_2045)), -->
+    sprintf("Rp %s Juta", comma(val_bau_2045)),
 
-<!--     sprintf("Rp %s Juta", comma(val_las_2045)), -->
+    sprintf("Rp %s Juta", comma(val_las_2045)),
 
-<!--     sprintf("Rp %s Juta", comma(val_las_2045 - val_bau_2045)), -->
+    sprintf("Rp %s Juta", comma(val_las_2045 - val_bau_2045)),
 
-<!--     sprintf("+%.2f%%", persen_kenaikan_surplus_2045), -->
+    sprintf("+%.2f%%", persen_kenaikan_surplus_2045),
 
-<!--     sprintf("%.2f%%", cagr_bau_surplus), -->
+    sprintf("%.2f%%", cagr_bau_surplus),
 
-<!--     sprintf("%.2f%%", cagr_las123_surplus) -->
+    sprintf("%.2f%%", cagr_las123_surplus)
 
-<!--   ) -->
+  )
 
-<!-- ) -->
+)
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # 1. PEMISAHAN SURPLUS BERDASARKAN SEKTOR (LAS vs LAINNYA vs KESELURUHAN) -->
+# 1. PEMISAHAN SURPLUS BERDASARKAN SEKTOR (LAS vs LAINNYA vs KESELURUHAN)
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # Ambil proporsi surplus per sektor (vektor 66x1) atau gunakan propSurplus global -->
+# Ambil proporsi surplus per sektor (vektor 66x1) atau gunakan propSurplus global
 
-<!-- # Jika propSurplus berupa nilai tunggal: -->
+# Jika propSurplus berupa nilai tunggal:
 
-<!-- hitung_surplus_kelompok <- function(matriks_pdrb) { -->
+hitung_surplus_kelompok <- function(matriks_pdrb) {
 
-<!--   # Hitung matriks surplus (66 sektor x 21 tahun) -->
+  # Hitung matriks surplus (66 sektor x 21 tahun)
 
-<!--   matriks_surplus <- matriks_pdrb * propSurplus  -->
+  matriks_surplus <- matriks_pdrb * propSurplus
 
-<!--   surplus_las     <- colSums(matriks_surplus[v_las == 1, , drop = FALSE]) -->
+  surplus_las     <- colSums(matriks_surplus[v_las == 1, , drop = FALSE])
 
-<!--   surplus_lainnya <- colSums(matriks_surplus[v_lainnya == 1, , drop = FALSE]) -->
+  surplus_lainnya <- colSums(matriks_surplus[v_lainnya == 1, , drop = FALSE])
 
-<!--   surplus_total   <- colSums(matriks_surplus) -->
+  surplus_total   <- colSums(matriks_surplus)
 
-<!--   return(list(LAS = surplus_las, Lainnya = surplus_lainnya, Total = surplus_total)) -->
+  return(list(LAS = surplus_las, Lainnya = surplus_lainnya, Total = surplus_total))
 
-<!-- } -->
+}
 
-<!-- # Hitung Surplus kelompok untuk setiap skenario -->
+# Hitung Surplus kelompok untuk setiap skenario
 
-<!-- res_surplus_BAU    <- hitung_surplus_kelompok(pdrb_BAU) -->
+res_surplus_BAU    <- hitung_surplus_kelompok(pdrb_BAU)
 
-<!-- res_surplus_LAS1   <- hitung_surplus_kelompok(pdrb_LAS1B) -->
+res_surplus_LAS1   <- hitung_surplus_kelompok(pdrb_LAS1B)
 
-<!-- res_surplus_LAS12  <- hitung_surplus_kelompok(pdrb_LAS12) -->
+res_surplus_LAS12  <- hitung_surplus_kelompok(pdrb_LAS12)
 
-<!-- res_surplus_LAS123 <- hitung_surplus_kelompok(pdrb_LAS123) -->
+res_surplus_LAS123 <- hitung_surplus_kelompok(pdrb_LAS123)
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # 2. PERHITUNGAN RERATA PERTUMBUHAN TAHUNAN (CAGR SURPLUS 2025 - 2045) -->
+# 2. PERHITUNGAN RERATA PERTUMBUHAN TAHUNAN (CAGR SURPLUS 2025 - 2045)
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # Matriks Rerata Pertumbuhan Keuntungan Usaha (3 Kelompok Sektor x 4 Skenario) -->
+# Matriks Rerata Pertumbuhan Keuntungan Usaha (3 Kelompok Sektor x 4 Skenario)
 
-<!-- # Gunakan backticks (`) agar R tidak mengubah tanda hubung (-) menjadi titik (.) -->
+# Gunakan backticks (`) agar R tidak mengubah tanda hubung (-) menjadi titik (.)
 
-<!-- cagr_surplus_data <- data.frame( -->
+cagr_surplus_data <- data.frame(
 
-<!--   Kelompok = factor(c("Sektor LAS", "Sektor lainnya", "Keseluruhan"), -->
+  Kelompok = factor(c("Sektor LAS", "Sektor lainnya", "Keseluruhan"),
 
-<!--                     levels = c("Sektor LAS", "Sektor lainnya", "Keseluruhan")), -->
+                    levels = c("Sektor LAS", "Sektor lainnya", "Keseluruhan")),
 
-<!--   BAU        = c(calc_cagr(res_surplus_BAU$LAS),    calc_cagr(res_surplus_BAU$Lainnya),    calc_cagr(res_surplus_BAU$Total)), -->
+  BAU        = c(calc_cagr(res_surplus_BAU$LAS),    calc_cagr(res_surplus_BAU$Lainnya),    calc_cagr(res_surplus_BAU$Total)),
 
-<!--   `IMLaS-1B` = c(calc_cagr(res_surplus_LAS1$LAS),   calc_cagr(res_surplus_LAS1$Lainnya),   calc_cagr(res_surplus_LAS1$Total)), -->
+  `IMLaS-1B` = c(calc_cagr(res_surplus_LAS1$LAS),   calc_cagr(res_surplus_LAS1$Lainnya),   calc_cagr(res_surplus_LAS1$Total)),
 
-<!--   `IMLaS-2`  = c(calc_cagr(res_surplus_LAS12$LAS),  calc_cagr(res_surplus_LAS12$Lainnya),  calc_cagr(res_surplus_LAS12$Total)), -->
+  `IMLaS-2`  = c(calc_cagr(res_surplus_LAS12$LAS),  calc_cagr(res_surplus_LAS12$Lainnya),  calc_cagr(res_surplus_LAS12$Total)),
 
-<!--   `IMLaS-3`  = c(calc_cagr(res_surplus_LAS123$LAS), calc_cagr(res_surplus_LAS123$Lainnya), calc_cagr(res_surplus_LAS123$Total)), -->
+  `IMLaS-3`  = c(calc_cagr(res_surplus_LAS123$LAS), calc_cagr(res_surplus_LAS123$Lainnya), calc_cagr(res_surplus_LAS123$Total)),
 
-<!--   check.names = FALSE # SANGAT PENTING: Mencegah R mengubah 'IMLaS-1B' menjadi 'IMLaS.1B' -->
+  check.names = FALSE # SANGAT PENTING: Mencegah R mengubah 'IMLaS-1B' menjadi 'IMLaS.1B'
 
-<!-- ) -->
+)
 
-<!-- # Reshape ke format Long tanpa error -->
+# Reshape ke format Long tanpa error
 
-<!-- df_bar_surplus <- cagr_surplus_data %>% -->
+df_bar_surplus <- cagr_surplus_data %>%
 
-<!--   pivot_longer( -->
+  pivot_longer(
 
-<!--     cols = c("BAU", "IMLaS-1B", "IMLaS-2", "IMLaS-3"), -->
+    cols = c("BAU", "IMLaS-1B", "IMLaS-2", "IMLaS-3"),
 
-<!--     names_to = "Skenario", -->
+    names_to = "Skenario",
 
-<!--     values_to = "Growth" -->
+    values_to = "Growth"
 
-<!--   ) %>% -->
+  ) %>%
 
-<!--   mutate( -->
+  mutate(
 
-<!--     Skenario = factor(Skenario, levels = c("BAU", "IMLaS-1B", "IMLaS-2", "IMLaS-3")) -->
+    Skenario = factor(Skenario, levels = c("BAU", "IMLaS-1B", "IMLaS-2", "IMLaS-3"))
 
-<!--   ) -->
+  )
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # 3. VISUALISASI BAR CHART KEUNTUNGAN USAHA -->
+# 3. VISUALISASI BAR CHART KEUNTUNGAN USAHA
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- p_bar_surplus <- ggplot(df_bar_surplus, aes(x = Kelompok, y = Growth, fill = Skenario)) + -->
+p_bar_surplus <- ggplot(df_bar_surplus, aes(x = Kelompok, y = Growth, fill = Skenario)) +
 
-<!--   geom_bar(stat = "identity", position = position_dodge(width = 0.8), width = 0.7) + -->
+  geom_bar(stat = "identity", position = position_dodge(width = 0.8), width = 0.7) +
 
-<!--   # Text angka persentase di atas bar -->
+  # Text angka persentase di atas bar
 
-<!--   geom_text( -->
+  geom_text(
 
-<!--     aes(label = sprintf("%.1f%%", Growth)), -->
+    aes(label = sprintf("%.1f%%", Growth)),
 
-<!--     position = position_dodge(width = 0.8), -->
+    position = position_dodge(width = 0.8),
 
-<!--     vjust = -0.5, -->
+    vjust = -0.5,
 
-<!--     fontface = "bold", -->
+    fontface = "bold",
 
-<!--     size = 4, -->
+    size = 4,
 
-<!--     color = "black" -->
+    color = "black"
 
-<!--   ) + -->
+  ) +
 
-<!--   # Skala & Kustomisasi Warna -->
+  # Skala & Kustomisasi Warna
 
-<!--   scale_y_continuous( -->
+  scale_y_continuous(
 
-<!--     labels = function(x) paste0(format(x, nsmall = 1), "%"), -->
+    labels = function(x) paste0(format(x, nsmall = 1), "%"),
 
-<!--     limits = c(min(df_bar_surplus$Growth) * 0.8, max(df_bar_surplus$Growth) * 1.15), -->
+    limits = c(min(df_bar_surplus$Growth) * 0.8, max(df_bar_surplus$Growth) * 1.15),
 
-<!--     oob = rescale_none -->
+    oob = rescale_none
 
-<!--   ) + -->
+  ) +
 
-<!--   scale_fill_manual( -->
+  scale_fill_manual(
 
-<!--     values = c( -->
+    values = c(
 
-<!--       "BAU"      = "#4178BE",  # Biru -->
+      "BAU"      = "#4178BE",  # Biru
 
-<!--       "IMLaS-1B" = "#C0392B",  # Merah Marun -->
+      "IMLaS-1B" = "#C0392B",  # Merah Marun
 
-<!--       "IMLaS-2"  = "#7DCE13",  # Hijau Muda -->
+      "IMLaS-2"  = "#7DCE13",  # Hijau Muda
 
-<!--       "IMLaS-3"  = "#8E44AD"   # Ungu -->
+      "IMLaS-3"  = "#8E44AD"   # Ungu
 
-<!--     ) -->
+    )
 
-<!--   ) + -->
+  ) +
 
-<!--   # Judul dan Label -->
+  # Judul dan Label
 
-<!--   labs( -->
+  labs(
 
-<!--     title = "Rerata Pertumbuhan Keuntungan Usaha 2025–2045", -->
+    title = "Rerata Pertumbuhan Keuntungan Usaha 2025–2045",
 
-<!--     x = NULL, -->
+    x = NULL,
 
-<!--     y = NULL, -->
+    y = NULL,
 
-<!--     fill = NULL -->
+    fill = NULL
 
-<!--   ) + -->
+  ) +
 
-<!--   # Tema Tampilan Excel Style -->
+  # Tema Tampilan Excel Style
 
-<!--   theme_minimal(base_size = 13) + -->
+  theme_minimal(base_size = 13) +
 
-<!--   theme( -->
+  theme(
 
-<!--     plot.title = element_text(face = "bold", hjust = 0.5, size = 15, color = "gray20"), -->
+    plot.title = element_text(face = "bold", hjust = 0.5, size = 15, color = "gray20"),
 
-<!--     axis.text.x = element_text(face = "bold", size = 12, color = "gray20"), -->
+    axis.text.x = element_text(face = "bold", size = 12, color = "gray20"),
 
-<!--     axis.text.y = element_text(color = "gray30"), -->
+    axis.text.y = element_text(color = "gray30"),
 
-<!--     legend.position = "bottom", -->
+    legend.position = "bottom",
 
-<!--     panel.grid.minor = element_blank(), -->
+    panel.grid.minor = element_blank(),
 
-<!--     panel.grid.major.x = element_blank() -->
+    panel.grid.major.x = element_blank()
 
-<!--   ) -->
+  )
 
-<!-- # Tampilkan Chart di R -->
+# Tampilkan Chart di R
 
-<!-- print(p_bar_surplus) -->
+print(p_bar_surplus)
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # 4. EKSPOOR DATA SIAP PLOT KE FILE EXCEL -->
+# 4. EKSPOOR DATA SIAP PLOT KE FILE EXCEL
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- excel_surplus_cagr_table <- data.frame( -->
+excel_surplus_cagr_table <- data.frame(
 
-<!--   Kelompok = c("Sektor LAS", "Sektor lainnya", "Keseluruhan"), -->
+  Kelompok = c("Sektor LAS", "Sektor lainnya", "Keseluruhan"),
 
-<!--   BAU = c( -->
+  BAU = c(
 
-<!--     calc_cagr(res_surplus_BAU$LAS) / 100, -->
+    calc_cagr(res_surplus_BAU$LAS) / 100,
 
-<!--     calc_cagr(res_surplus_BAU$Lainnya) / 100, -->
+    calc_cagr(res_surplus_BAU$Lainnya) / 100,
 
-<!--     calc_cagr(res_surplus_BAU$Total) / 100 -->
+    calc_cagr(res_surplus_BAU$Total) / 100
 
-<!--   ), -->
+  ),
 
-<!--   `IMLaS-1B` = c( -->
+  `IMLaS-1B` = c(
 
-<!--     calc_cagr(res_surplus_LAS1$LAS) / 100, -->
+    calc_cagr(res_surplus_LAS1$LAS) / 100,
 
-<!--     calc_cagr(res_surplus_LAS1$Lainnya) / 100, -->
+    calc_cagr(res_surplus_LAS1$Lainnya) / 100,
 
-<!--     calc_cagr(res_surplus_LAS1$Total) / 100 -->
+    calc_cagr(res_surplus_LAS1$Total) / 100
 
-<!--   ), -->
+  ),
 
-<!--   `IMLaS-2` = c( -->
+  `IMLaS-2` = c(
 
-<!--     calc_cagr(res_surplus_LAS12$LAS) / 100, -->
+    calc_cagr(res_surplus_LAS12$LAS) / 100,
 
-<!--     calc_cagr(res_surplus_LAS12$Lainnya) / 100, -->
+    calc_cagr(res_surplus_LAS12$Lainnya) / 100,
 
-<!--     calc_cagr(res_surplus_LAS12$Total) / 100 -->
+    calc_cagr(res_surplus_LAS12$Total) / 100
 
-<!--   ), -->
+  ),
 
-<!--   `IMLaS-3` = c( -->
+  `IMLaS-3` = c(
 
-<!--     calc_cagr(res_surplus_LAS123$LAS) / 100, -->
+    calc_cagr(res_surplus_LAS123$LAS) / 100,
 
-<!--     calc_cagr(res_surplus_LAS123$Lainnya) / 100, -->
+    calc_cagr(res_surplus_LAS123$Lainnya) / 100,
 
-<!--     calc_cagr(res_surplus_LAS123$Total) / 100 -->
+    calc_cagr(res_surplus_LAS123$Total) / 100
 
-<!--   ), -->
+  ),
 
-<!--   check.names = FALSE -->
+  check.names = FALSE
 
-<!-- ) -->
+)
 
-<!-- # Ekspor ke file Excel -->
+# Ekspor ke file Excel
 
-<!-- write_xlsx( -->
+write_xlsx(
 
-<!--   list( -->
+  list(
 
-<!--     "Tabel_Grafik_Surplus" = excel_surplus_cagr_table, -->
+    "Tabel_Grafik_Surplus" = excel_surplus_cagr_table,
 
-<!--     "Format_Long_Surplus"  = df_bar_surplus %>% mutate(Growth = Growth / 100) -->
+    "Format_Long_Surplus"  = df_bar_surplus %>% mutate(Growth = Growth / 100)
 
-<!--   ), -->
+  ),
 
-<!--   path = "Data_Barchart_Surplus.xlsx" -->
+  path = "Data_Barchart_Surplus.xlsx"
 
-<!-- ) -->
+)
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # 1. BUAT DATAFRAME NOMINAL SURPLUS DARI HASIL RES_SURPLUS (TAHUN 2045) -->
+# 1. BUAT DATAFRAME NOMINAL SURPLUS DARI HASIL RES_SURPLUS (TAHUN 2045)
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- nominal_surplus_data <- data.frame( -->
+nominal_surplus_data <- data.frame(
 
-<!--   Kelompok = factor(c("Sektor LAS", "Sektor lainnya", "Keseluruhan"), -->
+  Kelompok = factor(c("Sektor LAS", "Sektor lainnya", "Keseluruhan"),
 
-<!--                     levels = c("Sektor LAS", "Sektor lainnya", "Keseluruhan")), -->
+                    levels = c("Sektor LAS", "Sektor lainnya", "Keseluruhan")),
 
-<!--   BAU        = c(res_surplus_BAU$LAS["2045"],    res_surplus_BAU$Lainnya["2045"],    res_surplus_BAU$Total["2045"]), -->
+  BAU        = c(res_surplus_BAU$LAS["2045"],    res_surplus_BAU$Lainnya["2045"],    res_surplus_BAU$Total["2045"]),
 
-<!--   `IMLaS-1B` = c(res_surplus_LAS1$LAS["2045"],   res_surplus_LAS1$Lainnya["2045"],   res_surplus_LAS1$Total["2045"]), -->
+  `IMLaS-1B` = c(res_surplus_LAS1$LAS["2045"],   res_surplus_LAS1$Lainnya["2045"],   res_surplus_LAS1$Total["2045"]),
 
-<!--   `IMLaS-2`  = c(res_surplus_LAS12$LAS["2045"],  res_surplus_LAS12$Lainnya["2045"],  res_surplus_LAS12$Total["2045"]), -->
+  `IMLaS-2`  = c(res_surplus_LAS12$LAS["2045"],  res_surplus_LAS12$Lainnya["2045"],  res_surplus_LAS12$Total["2045"]),
 
-<!--   `IMLaS-3`  = c(res_surplus_LAS123$LAS["2045"], res_surplus_LAS123$Lainnya["2045"], res_surplus_LAS123$Total["2045"]), -->
+  `IMLaS-3`  = c(res_surplus_LAS123$LAS["2045"], res_surplus_LAS123$Lainnya["2045"], res_surplus_LAS123$Total["2045"]),
 
-<!--   check.names = FALSE # Mencegah R mengubah nama kolom -->
+  check.names = FALSE # Mencegah R mengubah nama kolom
 
-<!-- ) -->
+)
 
-<!-- # Reshape ke format Long -->
+# Reshape ke format Long
 
-<!-- df_bar_nominal <- nominal_surplus_data %>% -->
+df_bar_nominal <- nominal_surplus_data %>%
 
-<!--   pivot_longer( -->
+  pivot_longer(
 
-<!--     cols = c("BAU", "IMLaS-1B", "IMLaS-2", "IMLaS-3"), -->
+    cols = c("BAU", "IMLaS-1B", "IMLaS-2", "IMLaS-3"),
 
-<!--     names_to = "Skenario", -->
+    names_to = "Skenario",
 
-<!--     values_to = "Nilai_Nominal" -->
+    values_to = "Nilai_Nominal"
 
-<!--   ) %>% -->
+  ) %>%
 
-<!--   mutate( -->
+  mutate(
 
-<!--     Skenario = factor(Skenario, levels = c("BAU", "IMLaS-1B", "IMLaS-2", "IMLaS-3")) -->
+    Skenario = factor(Skenario, levels = c("BAU", "IMLaS-1B", "IMLaS-2", "IMLaS-3"))
 
-<!--   ) -->
+  )
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # 2. OPSIONAL: STACKED BAR CHART (LAHAN VS NON-LAHAN) -->
+# 2. OPSIONAL: STACKED BAR CHART (LAHAN VS NON-LAHAN)
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # Filter hanya Sektor LAS dan Sektor Lainnya (Tanpa 'Keseluruhan') -->
+# Filter hanya Sektor LAS dan Sektor Lainnya (Tanpa 'Keseluruhan')
 
-<!-- df_stacked <- df_bar_nominal %>%  -->
+df_stacked <- df_bar_nominal %>%
 
-<!--   filter(Kelompok != "Keseluruhan") -->
+  filter(Kelompok != "Keseluruhan")
 
-<!-- p_stacked <- ggplot(df_stacked, aes(x = Skenario, y = Nilai_Nominal, fill = Kelompok)) + -->
+p_stacked <- ggplot(df_stacked, aes(x = Skenario, y = Nilai_Nominal, fill = Kelompok)) +
 
-<!--   geom_bar(stat = "identity", position = "stack", width = 0.6) + -->
+  geom_bar(stat = "identity", position = "stack", width = 0.6) +
 
-<!--   geom_text( -->
+  geom_text(
 
-<!--     aes(label = scales::comma(round(Nilai_Nominal))), -->
+    aes(label = scales::comma(round(Nilai_Nominal))),
 
-<!--     position = position_stack(vjust = 0.5), -->
+    position = position_stack(vjust = 0.5),
 
-<!--     color = "black", -->
+    color = "black",
 
-<!--     fontface = "bold", -->
+    fontface = "bold",
 
-<!--     size = 3.5 -->
+    size = 3.5
 
-<!--   ) + -->
+  ) +
 
-<!--   scale_fill_manual(values = c("Sektor LAS" = "#27AE60", "Sektor lainnya" = "#2980B9")) + -->
+  scale_fill_manual(values = c("Sektor LAS" = "#27AE60", "Sektor lainnya" = "#2980B9")) +
 
-<!--   scale_y_continuous(labels = scales::comma_format()) + -->
+  scale_y_continuous(labels = scales::comma_format()) +
 
-<!--   labs( -->
+  labs(
 
-<!--     title = "Komposisi Keuntungan Usaha Lahan vs Non-Lahan (2045)", -->
+    title = "Komposisi Keuntungan Usaha Lahan vs Non-Lahan (2045)",
 
-<!--     x = "Skenario", -->
+    x = "Skenario",
 
-<!--     y = "Juta Rupiah", -->
+    y = "Juta Rupiah",
 
-<!--     fill = "Sektor" -->
+    fill = "Sektor"
 
-<!--   ) + -->
+  ) +
 
-<!--   theme_minimal(base_size = 13) + -->
+  theme_minimal(base_size = 13) +
 
-<!--   theme(plot.title = element_text(face = "bold", hjust = 0.5)) -->
+  theme(plot.title = element_text(face = "bold", hjust = 0.5))
 
-<!-- print(p_stacked) -->
+print(p_stacked)
 
-<!-- # Hitung selisih nominal tiap skenario terhadap BAU -->
+# Hitung selisih nominal tiap skenario terhadap BAU
 
-<!-- df_delta <- nominal_surplus_data %>% -->
+df_delta <- nominal_surplus_data %>%
 
-<!--   mutate( -->
+  mutate(
 
-<!--     `IMLaS-1B` = `IMLaS-1B` - BAU, -->
+    `IMLaS-1B` = `IMLaS-1B` - BAU,
 
-<!--     `IMLaS-2`  = `IMLaS-2` - BAU, -->
+    `IMLaS-2`  = `IMLaS-2` - BAU,
 
-<!--     `IMLaS-3`  = `IMLaS-3` - BAU -->
+    `IMLaS-3`  = `IMLaS-3` - BAU
 
-<!--   ) %>% -->
+  ) %>%
 
-<!--   select(-BAU) %>% -->
+  select(-BAU) %>%
 
-<!--   pivot_longer(-Kelompok, names_to = "Skenario", values_to = "Delta_Nilai") -->
+  pivot_longer(-Kelompok, names_to = "Skenario", values_to = "Delta_Nilai")
 
-<!-- ggplot(df_delta, aes(x = Kelompok, y = Delta_Nilai, fill = Skenario)) + -->
+ggplot(df_delta, aes(x = Kelompok, y = Delta_Nilai, fill = Skenario)) +
 
-<!--   geom_bar(stat = "identity", position = position_dodge(width = 0.8), width = 0.7) + -->
+  geom_bar(stat = "identity", position = position_dodge(width = 0.8), width = 0.7) +
 
-<!--   geom_text( -->
+  geom_text(
 
-<!--     aes(label = paste0("+", scales::comma(round(Delta_Nilai)))), -->
+    aes(label = paste0("+", scales::comma(round(Delta_Nilai)))),
 
-<!--     position = position_dodge(width = 0.8), -->
+    position = position_dodge(width = 0.8),
 
-<!--     vjust = -0.5, -->
+    vjust = -0.5,
 
-<!--     fontface = "bold", -->
+    fontface = "bold",
 
-<!--     size = 3.5 -->
+    size = 3.5
 
-<!--   ) + -->
+  ) +
 
-<!--   scale_y_continuous(labels = scales::comma_format(), limits = c(0, max(df_delta$Delta_Nilai) * 1.15)) + -->
+  scale_y_continuous(labels = scales::comma_format(), limits = c(0, max(df_delta$Delta_Nilai) * 1.15)) +
 
-<!--   labs( -->
+  labs(
 
-<!--     title = "Tambahan Keuntungan Usaha Dibandingkan BAU (Tahun 2045)", -->
+    title = "Tambahan Keuntungan Usaha Dibandingkan BAU (Tahun 2045)",
 
-<!--     x = NULL, -->
+    x = NULL,
 
-<!--     y = "Peningkatan (Juta Rupiah)" -->
+    y = "Peningkatan (Juta Rupiah)"
 
-<!--   ) + -->
+  ) +
 
-<!--   theme_minimal(base_size = 13) + -->
+  theme_minimal(base_size = 13) +
 
-<!--   theme(plot.title = element_text(face = "bold", hjust = 0.5)) -->
+  theme(plot.title = element_text(face = "bold", hjust = 0.5))
 
-<!-- # Cetak Tabel HTML R Markdown -->
+# Cetak Tabel HTML R Markdown
 
-<!-- knitr::kable( -->
+knitr::kable(
 
-<!--   df_perbandingan_surplus, -->
+  df_perbandingan_surplus,
 
-<!--   row.names = FALSE, -->
+  row.names = FALSE,
 
-<!--   caption = "Perbandingan Keuntungan Usaha Regional (BAU vs. IMLaS-3) Tahun 2045", -->
+  caption = "Perbandingan Keuntungan Usaha Regional (BAU vs. IMLaS-3) Tahun 2045",
 
-<!--   col.names = c("Parameter Indikator Keuntungan Usaha", "Nilai Simulasi"), -->
+  col.names = c("Parameter Indikator Keuntungan Usaha", "Nilai Simulasi"),
 
-<!--   align = c("l", "r") -->
+  align = c("l", "r")
 
-<!-- ) %>% -->
+) %>%
 
-<!--   kable_styling( -->
+  kable_styling(
 
-<!--     bootstrap_options = c("striped", "hover", "condensed"), -->
+    bootstrap_options = c("striped", "hover", "condensed"),
 
-<!--     full_width = FALSE, -->
+    full_width = FALSE,
 
-<!--     position = "center" -->
+    position = "center"
 
-<!--   ) %>% -->
+  ) %>%
 
-<!--   row_spec(0, bold = TRUE, extra_css = "border-top: 2px solid #ccc; border-bottom: 2px solid #ccc;") %>% -->
+  row_spec(0, bold = TRUE, extra_css = "border-top: 2px solid #ccc; border-bottom: 2px solid #ccc;") %>%
 
-<!--   row_spec(4, bold = TRUE, background = "#EAEAEA") # Highlight khusus baris ke-6 (Persentase Kenaikan) -->
+  row_spec(4, bold = TRUE, background = "#EAEAEA") # Highlight khusus baris ke-6 (Persentase Kenaikan)
 
-<!-- ``` -->
+```
 
-<!-- ## Serapan Tenaga Kerja -->
+## Serapan Tenaga Kerja
 
-<!-- Proyeksi serapan tenaga kerja mengasumsikan penambahan serapan tenaga kerja baru tahunan sebagai hasil akumulasi selisih pertumbuhan PDRB yang diselaraskan dengan nilai Labor Multiplier. Intervensi melalui skenario IMLaS diharapkan mampu menyerap lebih banyak tenaga kerja. Hasil proyeksi menunjukkan bahwa Intervensi skenario IMLaS-3 di akhir tahun 2045 diproyeksikan mampu meningkatkan serapan tenaga kerja sebesar [6.016.163]{style="background-color: #ff0000; bold;"} orang. Angka tersebut [5,2%]{style="background-color: #ff0000; bold;"} lebih besar bila dibandingkan dengan hasil simulasi penerapan skenario BaU (Bussiness as Usual) yakni [5.719.673]{style="background-color: #ff0000; bold;"} orang. -->
+Proyeksi serapan tenaga kerja mengasumsikan penambahan serapan tenaga kerja baru tahunan sebagai hasil akumulasi selisih pertumbuhan PDRB yang diselaraskan dengan nilai Labor Multiplier. Intervensi melalui skenario IMLaS diharapkan mampu menyerap lebih banyak tenaga kerja. Hasil proyeksi menunjukkan bahwa Intervensi skenario IMLaS-3 di akhir tahun 2045 diproyeksikan mampu meningkatkan serapan tenaga kerja sebesar [6.016.163]{style="background-color: #ff0000; bold;"} orang. Angka tersebut [5,2%]{style="background-color: #ff0000; bold;"} lebih besar bila dibandingkan dengan hasil simulasi penerapan skenario BaU (Bussiness as Usual) yakni [5.719.673]{style="background-color: #ff0000; bold;"} orang.
 
-<!-- ```{r, serapan_tk, echo = FALSE, warning=FALSE} -->
+```{r, serapan_tk, echo = FALSE, warning=FALSE}
 
-<!-- # KONSTANTA TK -->
+# KONSTANTA TK
 
-<!-- meanLabMultiplier <- mean(tabel_multiplier_sektoral$Labour_Effect) -->
+meanLabMultiplier <- mean(tabel_multiplier_sektoral$Labour_Effect)
 
-<!-- # Membentuk data frame selisih dengan Base R -->
+# Membentuk data frame selisih dengan Base R
 
-<!-- selisih_pdrb <- as.data.frame(apply(plot_df[, -1], 2, diff)) -->
+selisih_pdrb <- as.data.frame(apply(plot_df[, -1], 2, diff))
 
-<!-- # Menambahkan kolom Tahun (dimulai dari 2026 karena tahun 2025 tidak memiliki selisih) -->
+# Menambahkan kolom Tahun (dimulai dari 2026 karena tahun 2025 tidak memiliki selisih)
 
-<!-- selisih_pdrb$Year <- plot_df$Year[-1] -->
+selisih_pdrb$Year <- plot_df$Year[-1]
 
-<!-- # Mengatur urutan kolom Year di awal -->
+# Mengatur urutan kolom Year di awal
 
-<!-- selisih_pdrb <- selisih_pdrb[, c("Year", names(plot_df)[-1])] -->
+selisih_pdrb <- selisih_pdrb[, c("Year", names(plot_df)[-1])]
 
-<!-- selisih_pdrb <- selisih_pdrb %>% -->
+selisih_pdrb <- selisih_pdrb %>%
 
-<!--   rename_with(~ sub("^pdrb_", "TK_", .x)) -->
+  rename_with(~ sub("^pdrb_", "TK_", .x))
 
-<!-- selisih_pdrb[, -1] <- selisih_pdrb[, -1] * meanLabMultiplier -->
+selisih_pdrb[, -1] <- selisih_pdrb[, -1] * meanLabMultiplier
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # PROYEKSI TENAGA KERJA (TK) - PERHITUNGAN PRESISI & GRAFIK TEPAT TITIK -->
+# PROYEKSI TENAGA KERJA (TK) - PERHITUNGAN PRESISI & GRAFIK TEPAT TITIK
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # 1. Total Tenaga Kerja Tahun Dasar (2025) -->
+# 1. Total Tenaga Kerja Tahun Dasar (2025)
 
-<!-- TK_2025_base <- sum(DeskripsiSektor$TenagaKerja[1:jml_sektor], na.rm = TRUE) -->
+TK_2025_base <- sum(DeskripsiSektor$TenagaKerja[1:jml_sektor], na.rm = TRUE)
 
-<!-- PDRB_2025_base <- plot_df$pdrb_BAU[plot_df$Year == thDasar] -->
+PDRB_2025_base <- plot_df$pdrb_BAU[plot_df$Year == thDasar]
 
-<!-- # Rasio Tenaga Kerja per Unit PDRB Total (Orang / Juta Rp) -->
+# Rasio Tenaga Kerja per Unit PDRB Total (Orang / Juta Rp)
 
-<!-- rasio_tk_pdrb <- TK_2025_base / PDRB_2025_base -->
+rasio_tk_pdrb <- TK_2025_base / PDRB_2025_base
 
-<!-- # 2. Hitung Total Tenaga Kerja Langsung dari Proyeksi PDRB per Skenario -->
+# 2. Hitung Total Tenaga Kerja Langsung dari Proyeksi PDRB per Skenario
 
-<!-- final_tk <- plot_df -->
+final_tk <- plot_df
 
-<!-- final_tk <- final_tk %>% -->
+final_tk <- final_tk %>%
 
-<!--   rename_with(~ sub("^pdrb_", "TK_", .x)) -->
+  rename_with(~ sub("^pdrb_", "TK_", .x))
 
-<!-- # Konversi PDRB ke Total Tenaga Kerja -->
+# Konversi PDRB ke Total Tenaga Kerja
 
-<!-- final_tk[, -1] <- final_tk[, -1] * rasio_tk_pdrb -->
+final_tk[, -1] <- final_tk[, -1] * rasio_tk_pdrb
 
-<!-- # Export File Excel -->
+# Export File Excel
 
-<!-- write_xlsx(final_tk, "Final_TK_SOLUSI_BETIBEL.xlsx") -->
+write_xlsx(final_tk, "Final_TK_SOLUSI_BETIBEL.xlsx")
 
-<!-- # 3. Cetak Tabel HTML -->
+# 3. Cetak Tabel HTML
 
-<!-- knitr::kable( -->
+knitr::kable(
 
-<!--   final_tk, -->
+  final_tk,
 
-<!--   row.names = FALSE, -->
+  row.names = FALSE,
 
-<!--   caption = "Proyeksi Serapan Tenaga Kerja berdasarkan Skenario (dalam Orang)", -->
+  caption = "Proyeksi Serapan Tenaga Kerja berdasarkan Skenario (dalam Orang)",
 
-<!--   digits = 0, -->
+  digits = 0,
 
-<!--   format.args = list(big.mark = ","), -->
+  format.args = list(big.mark = ","),
 
-<!--   col.names = c("Tahun", "BAU", "LAS 1", "LAS 1B", "LAS 12", "LAS 123"), -->
+  col.names = c("Tahun", "BAU", "LAS 1", "LAS 1B", "LAS 12", "LAS 123"),
 
-<!--   align = c("c", "r", "r", "r", "r", "r") -->
+  align = c("c", "r", "r", "r", "r", "r")
 
-<!-- ) %>% -->
+) %>%
 
-<!--   kableExtra::kable_styling( -->
+  kableExtra::kable_styling(
 
-<!--     bootstrap_options = c("striped", "hover", "condensed"), -->
+    bootstrap_options = c("striped", "hover", "condensed"),
 
-<!--     full_width = TRUE, -->
+    full_width = TRUE,
 
-<!--     position = "center" -->
+    position = "center"
 
-<!--   ) -->
+  )
 
-<!-- # 4. Transformasi Data ke Format Long -->
+# 4. Transformasi Data ke Format Long
 
-<!-- df_long_tk <- final_tk %>% -->
+df_long_tk <- final_tk %>%
 
-<!--   pivot_longer( -->
+  pivot_longer(
 
-<!--     cols = starts_with("TK_"), -->
+    cols = starts_with("TK_"),
 
-<!--     names_to = "Skenario", -->
+    names_to = "Skenario",
 
-<!--     values_to = "TK" -->
+    values_to = "TK"
 
-<!--   ) -->
+  )
 
-<!-- # 5. Penentuan Titik Awal dan Titik Akhir Dinamis Presisi -->
+# 5. Penentuan Titik Awal dan Titik Akhir Dinamis Presisi
 
-<!-- th_awal  <- min(df_long_tk$Year, na.rm = TRUE) -->
+th_awal  <- min(df_long_tk$Year, na.rm = TRUE)
 
-<!-- th_akhir <- max(df_long_tk$Year, na.rm = TRUE) -->
+th_akhir <- max(df_long_tk$Year, na.rm = TRUE)
 
-<!-- # Nilai Numerik Tepat di Titik Awal (2025) & Akhir (2045) -->
+# Nilai Numerik Tepat di Titik Awal (2025) & Akhir (2045)
 
-<!-- val_awal_tk     <- df_long_tk$TK[df_long_tk$Year == th_awal & df_long_tk$Skenario == "TK_BAU"][1] -->
+val_awal_tk     <- df_long_tk$TK[df_long_tk$Year == th_awal & df_long_tk$Skenario == "TK_BAU"][1]
 
-<!-- val_bau_akhir_tk <- df_long_tk$TK[df_long_tk$Year == th_akhir & df_long_tk$Skenario == "TK_BAU"][1] -->
+val_bau_akhir_tk <- df_long_tk$TK[df_long_tk$Year == th_akhir & df_long_tk$Skenario == "TK_BAU"][1]
 
-<!-- val_las_akhir_tk <- df_long_tk$TK[df_long_tk$Year == th_akhir & df_long_tk$Skenario == "TK_LAS123"][1] -->
+val_las_akhir_tk <- df_long_tk$TK[df_long_tk$Year == th_akhir & df_long_tk$Skenario == "TK_LAS123"][1]
 
-<!-- # Format Angka dengan Pemisah Koma -->
+# Format Angka dengan Pemisah Koma
 
-<!-- lbl_awal_tk     <- comma(round(val_awal_tk, 0)) -->
+lbl_awal_tk     <- comma(round(val_awal_tk, 0))
 
-<!-- lbl_bau_akhir_tk <- comma(round(val_bau_akhir_tk, 0)) -->
+lbl_bau_akhir_tk <- comma(round(val_bau_akhir_tk, 0))
 
-<!-- lbl_las_akhir_tk <- comma(round(val_las_akhir_tk, 0)) -->
+lbl_las_akhir_tk <- comma(round(val_las_akhir_tk, 0))
 
-<!-- # Rentang Sumbu Y Otomatis untuk Offset Proporsional -->
+# Rentang Sumbu Y Otomatis untuk Offset Proporsional
 
-<!-- y_min_tk <- min(df_long_tk$TK, na.rm = TRUE) -->
+y_min_tk <- min(df_long_tk$TK, na.rm = TRUE)
 
-<!-- y_max_tk <- max(df_long_tk$TK, na.rm = TRUE) -->
+y_max_tk <- max(df_long_tk$TK, na.rm = TRUE)
 
-<!-- y_range_tk <- y_max_tk - y_min_tk -->
+y_range_tk <- y_max_tk - y_min_tk
 
-<!-- offset_y_tk <- y_range_tk * 0.08  # Offset 8% dari total rentang -->
+offset_y_tk <- y_range_tk * 0.08  # Offset 8% dari total rentang
 
-<!-- # 6. Plot Grafik Presisi -->
+# 6. Plot Grafik Presisi
 
-<!-- p_serapan_tk <- ggplot(df_long_tk, aes(x = Year, y = TK, color = Skenario, group = Skenario)) + -->
+p_serapan_tk <- ggplot(df_long_tk, aes(x = Year, y = TK, color = Skenario, group = Skenario)) +
 
-<!--   # --- Garis & Titik Data --- -->
+  # --- Garis & Titik Data ---
 
-<!--   geom_line(linewidth = 1.1) + -->
+  geom_line(linewidth = 1.1) +
 
-<!--   geom_point(size = 2.5) + -->
+  geom_point(size = 2.5) +
 
-<!--   # --- Garis Penunjuk / Callout Pointer Lines (Tepat pada th_awal dan th_akhir) --- -->
+  # --- Garis Penunjuk / Callout Pointer Lines (Tepat pada th_awal dan th_akhir) ---
 
-<!--   # Garis penunjuk nilai awal (Kiri) -->
+  # Garis penunjuk nilai awal (Kiri)
 
-<!--   annotate("segment", x = th_awal + 0.2, xend = th_awal + 2.0,  -->
+  annotate("segment", x = th_awal + 0.2, xend = th_awal + 2.0,
 
-<!--            y = val_awal_tk, yend = val_awal_tk + offset_y_tk, -->
+           y = val_awal_tk, yend = val_awal_tk + offset_y_tk,
 
-<!--            color = "gray40", linewidth = 0.6) + -->
+           color = "gray40", linewidth = 0.6) +
 
-<!--   # Garis penunjuk nilai akhir LAS123 (Kanan Atas) -->
+  # Garis penunjuk nilai akhir LAS123 (Kanan Atas)
 
-<!--   annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.5,  -->
+  annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.5,
 
-<!--            y = val_las_akhir_tk, yend = val_las_akhir_tk + offset_y_tk, -->
+           y = val_las_akhir_tk, yend = val_las_akhir_tk + offset_y_tk,
 
-<!--            color = "gray40", linewidth = 0.6) + -->
+           color = "gray40", linewidth = 0.6) +
 
-<!--   # Garis penunjuk nilai akhir BAU (Kanan Bawah) -->
+  # Garis penunjuk nilai akhir BAU (Kanan Bawah)
 
-<!--   annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.2,  -->
+  annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.2,
 
-<!--            y = val_bau_akhir_tk, yend = val_bau_akhir_tk - offset_y_tk, -->
+           y = val_bau_akhir_tk, yend = val_bau_akhir_tk - offset_y_tk,
 
-<!--            color = "gray40", linewidth = 0.6) + -->
+           color = "gray40", linewidth = 0.6) +
 
-<!--   # --- Kotak Label Nilai --- -->
+  # --- Kotak Label Nilai ---
 
-<!--   # Label Titik Awal (2025) -->
+  # Label Titik Awal (2025)
 
-<!--   annotate("label", x = th_awal + 2.2, y = val_awal_tk + offset_y_tk + (y_range_tk * 0.02),  -->
+  annotate("label", x = th_awal + 2.2, y = val_awal_tk + offset_y_tk + (y_range_tk * 0.02),
 
-<!--            label = lbl_awal_tk, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) + -->
+           label = lbl_awal_tk, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) +
 
-<!--   # Label Titik Akhir LAS123  -->
+  # Label Titik Akhir LAS123
 
-<!--   annotate("label", x = th_akhir - 3.2, y = val_las_akhir_tk + offset_y_tk + (y_range_tk * 0.02),  -->
+  annotate("label", x = th_akhir - 3.2, y = val_las_akhir_tk + offset_y_tk + (y_range_tk * 0.02),
 
-<!--            label = lbl_las_akhir_tk, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) + -->
+           label = lbl_las_akhir_tk, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) +
 
-<!--   # Label Titik Akhir BAU  -->
+  # Label Titik Akhir BAU
 
-<!--   annotate("label", x = th_akhir - 3.0, y = val_bau_akhir_tk - offset_y_tk - (y_range_tk * 0.02),  -->
+  annotate("label", x = th_akhir - 3.0, y = val_bau_akhir_tk - offset_y_tk - (y_range_tk * 0.02),
 
-<!--            label = lbl_bau_akhir_tk, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) + -->
+           label = lbl_bau_akhir_tk, fontface = "bold", fill = "#EAEAEA", color = "black", size = 4, label.padding = unit(0.4, "lines")) +
 
-<!--   # --- Skala Warna Legenda & Sumbu --- -->
+  # --- Skala Warna Legenda & Sumbu ---
 
-<!--   scale_color_manual( -->
+  scale_color_manual(
 
-<!--     name = NULL, -->
+    name = NULL,
 
-<!--     values = c( -->
+    values = c(
 
-<!--       "TK_BAU"    = "#4178BE",  # Biru -->
+      "TK_BAU"    = "#4178BE",  # Biru
 
-<!--       "TK_LAS1"   = "#C0392B",  # Merah -->
+      "TK_LAS1"   = "#C0392B",  # Merah
 
-<!--       "TK_LAS1B"  = "#27AE60",  # Hijau -->
+      "TK_LAS1B"  = "#27AE60",  # Hijau
 
-<!--       "TK_LAS12"  = "#F39C12",  # Oranye -->
+      "TK_LAS12"  = "#F39C12",  # Oranye
 
-<!--       "TK_LAS123" = "#8E44AD"   # Ungu -->
+      "TK_LAS123" = "#8E44AD"   # Ungu
 
-<!--     ), -->
+    ),
 
-<!--     labels = c( -->
+    labels = c(
 
-<!--       "TK_BAU"    = "BAU", -->
+      "TK_BAU"    = "BAU",
 
-<!--       "TK_LAS1"   = "IMLaS-1", -->
+      "TK_LAS1"   = "IMLaS-1",
 
-<!--       "TK_LAS1B"  = "IMLaS-1B", -->
+      "TK_LAS1B"  = "IMLaS-1B",
 
-<!--       "TK_LAS12"  = "IMLaS-2", -->
+      "TK_LAS12"  = "IMLaS-2",
 
-<!--       "TK_LAS123" = "IMLaS-3" -->
+      "TK_LAS123" = "IMLaS-3"
 
-<!--     ) -->
+    )
 
-<!--   ) + -->
+  ) +
 
-<!--   scale_x_continuous(breaks = seq(thDasar, thAkhir, by = 5), limits = c(2023.5, 2050)) + -->
+  scale_x_continuous(breaks = seq(thDasar, thAkhir, by = 5), limits = c(2023.5, 2050)) +
 
-<!--   scale_y_continuous(labels = comma_format(), limits = c(y_min_tk * 0.95, y_max_tk * 1.12)) + -->
+  scale_y_continuous(labels = comma_format(), limits = c(y_min_tk * 0.95, y_max_tk * 1.12)) +
 
-<!--   # --- Judul dan Sumbu --- -->
+  # --- Judul dan Sumbu ---
 
-<!--   labs( -->
+  labs(
 
-<!--     title = "Proyeksi Serapan Tenaga Kerja\n2025–2045", -->
+    title = "Proyeksi Serapan Tenaga Kerja\n2025–2045",
 
-<!--     x = "Tahun", -->
+    x = "Tahun",
 
-<!--     y = "Serapan Tenaga Kerja (Orang)" -->
+    y = "Serapan Tenaga Kerja (Orang)"
 
-<!--   ) + -->
+  ) +
 
-<!--   # --- Tema Tampilan --- -->
+  # --- Tema Tampilan ---
 
-<!--   theme_minimal(base_size = 13) + -->
+  theme_minimal(base_size = 13) +
 
-<!--   theme( -->
+  theme(
 
-<!--     plot.title = element_text(face = "bold", hjust = 0.5, size = 15, color = "gray20"), -->
+    plot.title = element_text(face = "bold", hjust = 0.5, size = 15, color = "gray20"),
 
-<!--     axis.title.y = element_text(color = "gray30", size = 12), -->
+    axis.title.y = element_text(color = "gray30", size = 12),
 
-<!--     axis.text = element_text(color = "gray20"), -->
+    axis.text = element_text(color = "gray20"),
 
-<!--     legend.position = "bottom", -->
+    legend.position = "bottom",
 
-<!--     panel.grid.minor = element_blank(), -->
+    panel.grid.minor = element_blank(),
 
-<!--     panel.grid.major.x = element_blank() -->
+    panel.grid.major.x = element_blank()
 
-<!--   ) -->
+  )
 
-<!-- # Tampilkan Grafik -->
+# Tampilkan Grafik
 
-<!-- print(p_serapan_tk) -->
+print(p_serapan_tk)
 
-<!-- # Hitung Persentase Pertumbuhan Tambahan Tenaga Kerja -->
+# Hitung Persentase Pertumbuhan Tambahan Tenaga Kerja
 
-<!-- n_tahun <- nThSimulasi -->
+n_tahun <- nThSimulasi
 
-<!-- cagr_bau_tk    <- ((val_bau_2045 / val_2025)^(1 / n_tahun) - 1) * 100 -->
+cagr_bau_tk    <- ((val_bau_2045 / val_2025)^(1 / n_tahun) - 1) * 100
 
-<!-- cagr_las123_tk <- ((val_las_2045 / val_2025)^(1 / n_tahun) - 1) * 100 -->
+cagr_las123_tk <- ((val_las_2045 / val_2025)^(1 / n_tahun) - 1) * 100
 
-<!-- persen_kenaikan_tk_2045 <- ((val_las_2045 - val_bau_2045) / val_bau_2045) * 100 -->
+persen_kenaikan_tk_2045 <- ((val_las_2045 - val_bau_2045) / val_bau_2045) * 100
 
-<!-- # Susun Data Frame Ringkasan 4 Baris -->
+# Susun Data Frame Ringkasan 4 Baris
 
-<!-- df_perbandingan_tk <- data.frame( -->
+df_perbandingan_tk <- data.frame(
 
-<!--   Indikator = c( -->
+  Indikator = c(
 
-<!--     "Serapan Tenaga Kerja BAU 2045", -->
+    "Serapan Tenaga Kerja BAU 2045",
 
-<!--     "Serapan Tenaga Kerja IMLaS-3 (LAS1+2+3) 2045", -->
+    "Serapan Tenaga Kerja IMLaS-3 (LAS1+2+3) 2045",
 
-<!--     "Selisih Tambahan Serapan TK (Orang)", -->
+    "Selisih Tambahan Serapan TK (Orang)",
 
-<!--     "Persentase Kenaikan dibanding BAU (%)", -->
+    "Persentase Kenaikan dibanding BAU (%)",
 
-<!--     "Rerata Laju Pertumbuhan BAU per tahun (2025–2045)", -->
+    "Rerata Laju Pertumbuhan BAU per tahun (2025–2045)",
 
-<!--     "Rerata Laju Pertumbuhan IMLaS-3 per tahun (2025–2045)" -->
+    "Rerata Laju Pertumbuhan IMLaS-3 per tahun (2025–2045)"
 
-<!--   ), -->
+  ),
 
-<!--   Nilai = c( -->
+  Nilai = c(
 
-<!--     sprintf("%s Orang", comma(round(val_bau_2045, 0))), -->
+    sprintf("%s Orang", comma(round(val_bau_2045, 0))),
 
-<!--     sprintf("%s Orang", comma(round(val_las_2045, 0))), -->
+    sprintf("%s Orang", comma(round(val_las_2045, 0))),
 
-<!--     sprintf("%s Orang", comma(round(val_las_2045 - val_bau_2045, 0))), -->
+    sprintf("%s Orang", comma(round(val_las_2045 - val_bau_2045, 0))),
 
-<!--     sprintf("+%.2f%%", persen_kenaikan_tk_2045), -->
+    sprintf("+%.2f%%", persen_kenaikan_tk_2045),
 
-<!--     sprintf("%.2f%%", cagr_bau_tk), -->
+    sprintf("%.2f%%", cagr_bau_tk),
 
-<!--     sprintf("%.2f%%", cagr_las123_tk) -->
+    sprintf("%.2f%%", cagr_las123_tk)
 
-<!--   ) -->
+  )
 
-<!-- ) -->
+)
 
-<!-- # Cetak Tabel HTML R Markdown -->
+# Cetak Tabel HTML R Markdown
 
-<!-- knitr::kable( -->
+knitr::kable(
 
-<!--   df_perbandingan_tk, -->
+  df_perbandingan_tk,
 
-<!--   row.names = FALSE, -->
+  row.names = FALSE,
 
-<!--   caption = "Perbandingan Serapan Tenaga Kerja Regional (BAU vs. IMLaS-3) Tahun 2045", -->
+  caption = "Perbandingan Serapan Tenaga Kerja Regional (BAU vs. IMLaS-3) Tahun 2045",
 
-<!--   col.names = c("Parameter Indikator Tenaga Kerja", "Nilai Simulasi"), -->
+  col.names = c("Parameter Indikator Tenaga Kerja", "Nilai Simulasi"),
 
-<!--   align = c("l", "r") -->
+  align = c("l", "r")
 
-<!-- ) %>% -->
+) %>%
 
-<!--   kable_styling( -->
+  kable_styling(
 
-<!--     bootstrap_options = c("striped", "hover", "condensed"), -->
+    bootstrap_options = c("striped", "hover", "condensed"),
 
-<!--     full_width = FALSE, -->
+    full_width = FALSE,
 
-<!--     position = "center" -->
+    position = "center"
 
-<!--   ) %>% -->
+  ) %>%
 
-<!--   row_spec(0, bold = TRUE, extra_css = "border-top: 2px solid #ccc; border-bottom: 2px solid #ccc;") %>% -->
+  row_spec(0, bold = TRUE, extra_css = "border-top: 2px solid #ccc; border-bottom: 2px solid #ccc;") %>%
 
-<!--   row_spec(4, bold = TRUE, background = "#EAEAEA") # Highlight khusus baris ke-6 (Persentase Kenaikan) -->
+  row_spec(4, bold = TRUE, background = "#EAEAEA") # Highlight khusus baris ke-6 (Persentase Kenaikan)
 
-<!-- ``` -->
+```
 
-<!-- ## Keterkaitan SDA dengan sektor lain -->
+## Keterkaitan SDA dengan sektor lain
 
-<!-- Indeks Total Forward Linkage (ITFL) atau Indeks Derajat Kepekaan mengukur sejauh mana sektor berbasis lahan berfungsi sebagai penyedia input (supplier) bagi pertumbuhan sektor-sektor perekonomian lainnya. Semakin tinggi nilai ITFL, semakin kuat dorongan yang diberikan oleh sektor lahan terhadap rantai pasok hilir (forward linkage) dan sektor olahan di dalam struktur ekonomi regional. -->
+Indeks Total Forward Linkage (ITFL) atau Indeks Derajat Kepekaan mengukur sejauh mana sektor berbasis lahan berfungsi sebagai penyedia input (supplier) bagi pertumbuhan sektor-sektor perekonomian lainnya. Semakin tinggi nilai ITFL, semakin kuat dorongan yang diberikan oleh sektor lahan terhadap rantai pasok hilir (forward linkage) dan sektor olahan di dalam struktur ekonomi regional.
 
-<!-- Pada kondisi BAU, rerata nilai ITFL sektor lahan berada pada tingkat yang sangat datar dan stagnan di kisaran [0,18]{style="background-color: #ff0000; bold;"} sepanjang periode 2025 hingga 2045. Hal ini mengindikasikan bahwa tanpa adanya intervensi struktur perekonomian, keterkaitan sektor lahan terhadap sektor hilir tidak mengalami penguatan dan cenderung bertindak sekadar sebagai penyedia bahan baku mentah tanpa integrasi rantai nilai yang memadai. [Penerapan skenario IMLAS-3 memperlihatkan peningkatan rerata ITFL yang signifikan dan konsisten membentuk pola naik. Dimulai dari titik awal yang sama pada tahun 2025–2027 (0,18), nilai ITFL meningkat secara bertahap menembus 0,185 pada kisaran tahun 2030, melampaui 0,19 pada periode 2040–2041, hingga mencapai puncaknya mendekati 0,20 pada tahun 2045.]{style="background-color: #ff0000; bold;"} -->
+Pada kondisi BAU, rerata nilai ITFL sektor lahan berada pada tingkat yang sangat datar dan stagnan di kisaran [0,18]{style="background-color: #ff0000; bold;"} sepanjang periode 2025 hingga 2045. Hal ini mengindikasikan bahwa tanpa adanya intervensi struktur perekonomian, keterkaitan sektor lahan terhadap sektor hilir tidak mengalami penguatan dan cenderung bertindak sekadar sebagai penyedia bahan baku mentah tanpa integrasi rantai nilai yang memadai. [Penerapan skenario IMLAS-3 memperlihatkan peningkatan rerata ITFL yang signifikan dan konsisten membentuk pola naik. Dimulai dari titik awal yang sama pada tahun 2025–2027 (0,18), nilai ITFL meningkat secara bertahap menembus 0,185 pada kisaran tahun 2030, melampaui 0,19 pada periode 2040–2041, hingga mencapai puncaknya mendekati 0,20 pada tahun 2045.]{style="background-color: #ff0000; bold;"}
 
-<!-- Kenaikan bertahap pada kurva simulasi LAS membuktikan bahwa intervensi kebijakan (penguatan akses lahan, peningkatan produktivitas, serta optimalisasi rantai nilai dan hilirisasi) berhasil mengubah peran sektor lahan dari sekadar sektor primer mentah menjadi mesin penggerak industri olahan lokal. Peningkatan nilai ITFL ini mengonfirmasi bahwa setiap pertumbuhan output pada sektor lahan di bawah skenario IMLAS-3 akan terdistribusi secara lebih luas sebagai input bagi sektor manufaktur, industri pengolahan, perdagangan, dan jasa terkait. -->
+Kenaikan bertahap pada kurva simulasi LAS membuktikan bahwa intervensi kebijakan (penguatan akses lahan, peningkatan produktivitas, serta optimalisasi rantai nilai dan hilirisasi) berhasil mengubah peran sektor lahan dari sekadar sektor primer mentah menjadi mesin penggerak industri olahan lokal. Peningkatan nilai ITFL ini mengonfirmasi bahwa setiap pertumbuhan output pada sektor lahan di bawah skenario IMLAS-3 akan terdistribusi secara lebih luas sebagai input bagi sektor manufaktur, industri pengolahan, perdagangan, dan jasa terkait.
 
-<!-- ```{r, keterkaitan-sektor, echo = FALSE, warning=FALSE} -->
+```{r, keterkaitan-sektor, echo = FALSE, warning=FALSE}
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # SCRIPT PERBAIKAN: PERHITUNGAN TFL DAN ITFL SIMULASI (SDA & SEKTOR LAINNYA) -->
+# SCRIPT PERBAIKAN: PERHITUNGAN TFL DAN ITFL SIMULASI (SDA & SEKTOR LAINNYA)
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # 1. Tentukan jumlah tahun berdasarkan panjang list Leontief Inverse -->
+# 1. Tentukan jumlah tahun berdasarkan panjang list Leontief Inverse
 
-<!-- num_years_full <- length(Leontief_Inverse_full_list) -->
+num_years_full <- length(Leontief_Inverse_full_list)
 
-<!-- # Buat vektor tahun dinamis agar jumlah elemen SAMA PERSIS dengan num_years_full -->
+# Buat vektor tahun dinamis agar jumlah elemen SAMA PERSIS dengan num_years_full
 
-<!-- years_sim <- thDasar:(thDasar + num_years_full - 1) -->
+years_sim <- thDasar:(thDasar + num_years_full - 1)
 
-<!-- # Inisialisasi Matriks Rekapitulasi (jml_sektor x num_years_full) -->
+# Inisialisasi Matriks Rekapitulasi (jml_sektor x num_years_full)
 
-<!-- TFL_matrix  <- matrix(0, nrow = jml_sektor, ncol = num_years_full) -->
+TFL_matrix  <- matrix(0, nrow = jml_sektor, ncol = num_years_full)
 
-<!-- ITFL_matrix <- matrix(0, nrow = jml_sektor, ncol = num_years_full) -->
+ITFL_matrix <- matrix(0, nrow = jml_sektor, ncol = num_years_full)
 
-<!-- # Nama kolom disesuaikan dengan tahun simulasi presisi -->
+# Nama kolom disesuaikan dengan tahun simulasi presisi
 
-<!-- colnames(TFL_matrix)  <- paste0("TFL_", years_sim) -->
+colnames(TFL_matrix)  <- paste0("TFL_", years_sim)
 
-<!-- colnames(ITFL_matrix) <- paste0("ITFL_", years_sim) -->
+colnames(ITFL_matrix) <- paste0("ITFL_", years_sim)
 
-<!-- rownames(TFL_matrix)  <- namaSektor -->
+rownames(TFL_matrix)  <- namaSektor
 
-<!-- rownames(ITFL_matrix) <- namaSektor -->
+rownames(ITFL_matrix) <- namaSektor
 
-<!-- # ------------------------------------------------------------------------------ -->
+# ------------------------------------------------------------------------------
 
-<!-- # 2. LOOPING PERHITUNGAN TFL & ITFL PER TAHUN -->
+# 2. LOOPING PERHITUNGAN TFL & ITFL PER TAHUN
 
-<!-- # ------------------------------------------------------------------------------ -->
+# ------------------------------------------------------------------------------
 
-<!-- for (t in 1:num_years_full) { -->
+for (t in 1:num_years_full) {
 
-<!--   L_t    <- Leontief_Inverse_full_list[[t]] -->
+  L_t    <- Leontief_Inverse_full_list[[t]]
 
-<!--   tfl_t  <- rowSums(L_t) -->
+  tfl_t  <- rowSums(L_t)
 
-<!--   itfl_t <- tfl_t / mean(tfl_t) -->
+  itfl_t <- tfl_t / mean(tfl_t)
 
-<!--   TFL_matrix[, t]  <- tfl_t -->
+  TFL_matrix[, t]  <- tfl_t
 
-<!--   ITFL_matrix[, t] <- itfl_t -->
+  ITFL_matrix[, t] <- itfl_t
 
-<!-- } -->
+}
 
-<!-- # ------------------------------------------------------------------------------ -->
+# ------------------------------------------------------------------------------
 
-<!-- # 3. KONVERSI KE DATA FRAME & FILTERING SEKTOR SDA (CONSTRAINED) -->
+# 3. KONVERSI KE DATA FRAME & FILTERING SEKTOR SDA (CONSTRAINED)
 
-<!-- # ------------------------------------------------------------------------------ -->
+# ------------------------------------------------------------------------------
 
-<!-- df_ITFL_simulasi <- as.data.frame(ITFL_matrix) %>% -->
+df_ITFL_simulasi <- as.data.frame(ITFL_matrix) %>%
 
-<!--   mutate( -->
+  mutate(
 
-<!--     id_Sektor   = kolom_Sektor, -->
+    id_Sektor   = kolom_Sektor,
 
-<!--     nama_Sektor = namaSektor, -->
+    nama_Sektor = namaSektor,
 
-<!--     .before     = 1 -->
+    .before     = 1
 
-<!--   ) -->
+  )
 
-<!-- v_constrained <- as.numeric(Constrained) -->
+v_constrained <- as.numeric(Constrained)
 
-<!-- v_constrained[is.na(v_constrained)] <- 0 -->
+v_constrained[is.na(v_constrained)] <- 0
 
-<!-- kolom_itfl <- grep("^ITFL_", colnames(df_ITFL_simulasi), value = TRUE) -->
+kolom_itfl <- grep("^ITFL_", colnames(df_ITFL_simulasi), value = TRUE)
 
-<!-- # Masking sektor SDA (Constrained == 1) -->
+# Masking sektor SDA (Constrained == 1)
 
-<!-- matriks_itfl_constrained <- sweep( -->
+matriks_itfl_constrained <- sweep(
 
-<!--   as.matrix(df_ITFL_simulasi[, kolom_itfl]), -->
+  as.matrix(df_ITFL_simulasi[, kolom_itfl]),
 
-<!--   1, -->
+  1,
 
-<!--   v_constrained, -->
+  v_constrained,
 
-<!--   FUN = "*" -->
+  FUN = "*"
 
-<!-- ) -->
+)
 
-<!-- df_ITFL_constrained <- data.frame( -->
+df_ITFL_constrained <- data.frame(
 
-<!--   id_Sektor   = df_ITFL_simulasi$id_Sektor, -->
+  id_Sektor   = df_ITFL_simulasi$id_Sektor,
 
-<!--   nama_Sektor = df_ITFL_simulasi$nama_Sektor, -->
+  nama_Sektor = df_ITFL_simulasi$nama_Sektor,
 
-<!--   Constrained = v_constrained, -->
+  Constrained = v_constrained,
 
-<!--   matriks_itfl_constrained, -->
+  matriks_itfl_constrained,
 
-<!--   check.names = FALSE -->
+  check.names = FALSE
 
-<!-- ) -->
+)
 
-<!-- # Hitung Rata-rata ITFL khusus Sektor SDA (Constrained = 1) -->
+# Hitung Rata-rata ITFL khusus Sektor SDA (Constrained = 1)
 
-<!-- n_sektor_sda <- sum(v_constrained == 1) -->
+n_sektor_sda <- sum(v_constrained == 1)
 
-<!-- df_rerata_ITFL <- df_ITFL_constrained %>% -->
+df_rerata_ITFL <- df_ITFL_constrained %>%
 
-<!--   filter(Constrained == 1) %>% -->
+  filter(Constrained == 1) %>%
 
-<!--   summarise(across(all_of(kolom_itfl), ~ mean(.x, na.rm = TRUE))) %>% -->
+  summarise(across(all_of(kolom_itfl), ~ mean(.x, na.rm = TRUE))) %>%
 
-<!--   pivot_longer( -->
+  pivot_longer(
 
-<!--     cols      = everything(), -->
+    cols      = everything(),
 
-<!--     names_to  = "Tahun", -->
+    names_to  = "Tahun",
 
-<!--     values_to = "ITFL_LAS123" -->
+    values_to = "ITFL_LAS123"
 
-<!--   ) %>% -->
+  ) %>%
 
-<!--   mutate( -->
+  mutate(
 
-<!--     Tahun    = as.numeric(gsub("ITFL_", "", Tahun)), -->
+    Tahun    = as.numeric(gsub("ITFL_", "", Tahun)),
 
-<!--     ITFL_BAU = mean(tabel_multiplier_sektoral$ITFL[v_constrained == 1], na.rm = TRUE) -->
+    ITFL_BAU = mean(tabel_multiplier_sektoral$ITFL[v_constrained == 1], na.rm = TRUE)
 
-<!--   ) -->
+  )
 
-<!-- # Export File Excel -->
+# Export File Excel
 
-<!-- write_xlsx(df_rerata_ITFL, "Final_Keterkaitan_Sektor_SOLUSI_BETIBEL.xlsx") -->
+write_xlsx(df_rerata_ITFL, "Final_Keterkaitan_Sektor_SOLUSI_BETIBEL.xlsx")
 
-<!-- # ------------------------------------------------------------------------------ -->
+# ------------------------------------------------------------------------------
 
-<!-- # 4. PLOT GRAFIK PROYEKSI ITFL (TAMPILAN PRESISI & DINAMIS) -->
+# 4. PLOT GRAFIK PROYEKSI ITFL (TAMPILAN PRESISI & DINAMIS)
 
-<!-- # ------------------------------------------------------------------------------ -->
+# ------------------------------------------------------------------------------
 
-<!-- th_awal  <- min(df_rerata_ITFL$Tahun, na.rm = TRUE) -->
+th_awal  <- min(df_rerata_ITFL$Tahun, na.rm = TRUE)
 
-<!-- th_akhir <- max(df_rerata_ITFL$Tahun, na.rm = TRUE) -->
+th_akhir <- max(df_rerata_ITFL$Tahun, na.rm = TRUE)
 
-<!-- val_awal_bau  <- df_rerata_ITFL$ITFL_BAU[df_rerata_ITFL$Tahun == th_awal][1] -->
+val_awal_bau  <- df_rerata_ITFL$ITFL_BAU[df_rerata_ITFL$Tahun == th_awal][1]
 
-<!-- val_akhir_bau <- df_rerata_ITFL$ITFL_BAU[df_rerata_ITFL$Tahun == th_akhir][1] -->
+val_akhir_bau <- df_rerata_ITFL$ITFL_BAU[df_rerata_ITFL$Tahun == th_akhir][1]
 
-<!-- val_akhir_las <- df_rerata_ITFL$ITFL_LAS123[df_rerata_ITFL$Tahun == th_akhir][1] -->
+val_akhir_las <- df_rerata_ITFL$ITFL_LAS123[df_rerata_ITFL$Tahun == th_akhir][1]
 
-<!-- lbl_awal_bau  <- number(val_awal_bau, accuracy = 0.0001) -->
+lbl_awal_bau  <- number(val_awal_bau, accuracy = 0.0001)
 
-<!-- lbl_akhir_bau <- number(val_akhir_bau, accuracy = 0.0001) -->
+lbl_akhir_bau <- number(val_akhir_bau, accuracy = 0.0001)
 
-<!-- lbl_akhir_las <- number(val_akhir_las, accuracy = 0.0001) -->
+lbl_akhir_las <- number(val_akhir_las, accuracy = 0.0001)
 
-<!-- # Skala Vertikal Dinamis untuk Offset Callout Box -->
+# Skala Vertikal Dinamis untuk Offset Callout Box
 
-<!-- y_min   <- min(c(df_rerata_ITFL$ITFL_BAU, df_rerata_ITFL$ITFL_LAS123), na.rm = TRUE) -->
+y_min   <- min(c(df_rerata_ITFL$ITFL_BAU, df_rerata_ITFL$ITFL_LAS123), na.rm = TRUE)
 
-<!-- y_max   <- max(c(df_rerata_ITFL$ITFL_BAU, df_rerata_ITFL$ITFL_LAS123), na.rm = TRUE) -->
+y_max   <- max(c(df_rerata_ITFL$ITFL_BAU, df_rerata_ITFL$ITFL_LAS123), na.rm = TRUE)
 
-<!-- y_range <- ifelse(y_max == y_min, 0.05, y_max - y_min) -->
+y_range <- ifelse(y_max == y_min, 0.05, y_max - y_min)
 
-<!-- offset_y <- y_range * 0.07 -->
+offset_y <- y_range * 0.07
 
-<!-- p_tren_ITFL <- ggplot(df_rerata_ITFL, aes(x = Tahun)) + -->
+p_tren_ITFL <- ggplot(df_rerata_ITFL, aes(x = Tahun)) +
 
-<!--   # --- Lines & Points --- -->
+  # --- Lines & Points ---
 
-<!--   geom_line(aes(y = ITFL_LAS123, color = "IMLaS-3"), linewidth = 1.1) + -->
+  geom_line(aes(y = ITFL_LAS123, color = "IMLaS-3"), linewidth = 1.1) +
 
-<!--   geom_point(aes(y = ITFL_LAS123, color = "IMLaS-3"), size = 2.5) + -->
+  geom_point(aes(y = ITFL_LAS123, color = "IMLaS-3"), size = 2.5) +
 
-<!--   geom_line(aes(y = ITFL_BAU, color = "BAU"), linewidth = 1.1) + -->
+  geom_line(aes(y = ITFL_BAU, color = "BAU"), linewidth = 1.1) +
 
-<!--   geom_point(aes(y = ITFL_BAU, color = "BAU"), size = 2.5) + -->
+  geom_point(aes(y = ITFL_BAU, color = "BAU"), size = 2.5) +
 
-<!--   # --- Callout Lines --- -->
+  # --- Callout Lines ---
 
-<!--   annotate("segment", x = th_awal + 0.2, xend = th_awal + 1.8, -->
+  annotate("segment", x = th_awal + 0.2, xend = th_awal + 1.8,
 
-<!--            y = val_awal_bau, yend = val_awal_bau + offset_y, -->
+           y = val_awal_bau, yend = val_awal_bau + offset_y,
 
-<!--            color = "gray40", linewidth = 0.6) + -->
+           color = "gray40", linewidth = 0.6) +
 
-<!--   annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.2, -->
+  annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.2,
 
-<!--            y = val_akhir_las, yend = val_akhir_las + offset_y, -->
+           y = val_akhir_las, yend = val_akhir_las + offset_y,
 
-<!--            color = "gray40", linewidth = 0.6) + -->
+           color = "gray40", linewidth = 0.6) +
 
-<!--   annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.2, -->
+  annotate("segment", x = th_akhir - 0.2, xend = th_akhir - 2.2,
 
-<!--            y = val_akhir_bau, yend = val_akhir_bau - offset_y, -->
+           y = val_akhir_bau, yend = val_akhir_bau - offset_y,
 
-<!--            color = "gray40", linewidth = 0.6) + -->
+           color = "gray40", linewidth = 0.6) +
 
-<!--   # --- Callout Label Boxes --- -->
+  # --- Callout Label Boxes ---
 
-<!--   annotate("label", x = th_awal + 2.0, y = val_awal_bau + offset_y + (y_range * 0.02), -->
+  annotate("label", x = th_awal + 2.0, y = val_awal_bau + offset_y + (y_range * 0.02),
 
-<!--            label = lbl_awal_bau, fontface = "bold", fill = "#EAEAEA", color = "black", -->
+           label = lbl_awal_bau, fontface = "bold", fill = "#EAEAEA", color = "black",
 
-<!--            size = 4, label.padding = unit(0.35, "lines")) + -->
+           size = 4, label.padding = unit(0.35, "lines")) +
 
-<!--   annotate("label", x = th_akhir - 2.8, y = val_akhir_las + offset_y + (y_range * 0.02), -->
+  annotate("label", x = th_akhir - 2.8, y = val_akhir_las + offset_y + (y_range * 0.02),
 
-<!--            label = lbl_akhir_las, fontface = "bold", fill = "#EAEAEA", color = "black", -->
+           label = lbl_akhir_las, fontface = "bold", fill = "#EAEAEA", color = "black",
 
-<!--            size = 4, label.padding = unit(0.35, "lines")) + -->
+           size = 4, label.padding = unit(0.35, "lines")) +
 
-<!--   annotate("label", x = th_akhir - 2.8, y = val_akhir_bau - offset_y - (y_range * 0.02), -->
+  annotate("label", x = th_akhir - 2.8, y = val_akhir_bau - offset_y - (y_range * 0.02),
 
-<!--            label = lbl_akhir_bau, fontface = "bold", fill = "#EAEAEA", color = "black", -->
+           label = lbl_akhir_bau, fontface = "bold", fill = "#EAEAEA", color = "black",
 
-<!--            size = 4, label.padding = unit(0.35, "lines")) + -->
+           size = 4, label.padding = unit(0.35, "lines")) +
 
-<!--   # --- Color & Axes Formatting --- -->
+  # --- Color & Axes Formatting ---
 
-<!--   scale_color_manual( -->
+  scale_color_manual(
 
-<!--     name   = NULL, -->
+    name   = NULL,
 
-<!--     values = c("BAU" = "#4178BE", "IMLaS-3" = "#C0392B") -->
+    values = c("BAU" = "#4178BE", "IMLaS-3" = "#C0392B")
 
-<!--   ) + -->
+  ) +
 
-<!--   scale_x_continuous(breaks = seq(th_awal, th_akhir, by = 5), limits = c(th_awal - 1, th_akhir + 1.5)) + -->
+  scale_x_continuous(breaks = seq(th_awal, th_akhir, by = 5), limits = c(th_awal - 1, th_akhir + 1.5)) +
 
-<!--   scale_y_continuous(labels = number_format(accuracy = 0.01), limits = c(y_min * 0.9, y_max * 1.15)) + -->
+  scale_y_continuous(labels = number_format(accuracy = 0.01), limits = c(y_min * 0.9, y_max * 1.15)) +
 
-<!--   labs( -->
+  labs(
 
-<!--     title = "Proyeksi Keterkaitan Kedepan Sektor SDA\n2025–2045", -->
+    title = "Proyeksi Keterkaitan Kedepan Sektor SDA\n2025–2045",
 
-<!--     x     = "Tahun", -->
+    x     = "Tahun",
 
-<!--     y     = "Indeks Total Forward Linkage" -->
+    y     = "Indeks Total Forward Linkage"
 
-<!--   ) + -->
+  ) +
 
-<!--   theme_minimal(base_size = 13) + -->
+  theme_minimal(base_size = 13) +
 
-<!--   theme( -->
+  theme(
 
-<!--     plot.title       = element_text(face = "bold", hjust = 0.5, size = 14, color = "gray20"), -->
+    plot.title       = element_text(face = "bold", hjust = 0.5, size = 14, color = "gray20"),
 
-<!--     axis.title.y     = element_text(color = "gray30", size = 12), -->
+    axis.title.y     = element_text(color = "gray30", size = 12),
 
-<!--     axis.text        = element_text(color = "gray20"), -->
+    axis.text        = element_text(color = "gray20"),
 
-<!--     legend.position  = "bottom", -->
+    legend.position  = "bottom",
 
-<!--     panel.grid.minor = element_blank(), -->
+    panel.grid.minor = element_blank(),
 
-<!--     panel.grid.major.x = element_blank() -->
+    panel.grid.major.x = element_blank()
 
-<!--   ) -->
+  )
 
-<!-- print(p_tren_ITFL) -->
+print(p_tren_ITFL)
 
-<!-- ``` -->
+```
 
-<!-- ```{r, pesisir, echo = FALSE, warning=FALSE} -->
+```{r, pesisir, echo = FALSE, warning=FALSE}
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # 1. ANALISIS PROPORSI UPAH & GAJI (SEKTOR 19, 20, 21) TERHADAP PDRB IO -->
+# 1. ANALISIS PROPORSI UPAH & GAJI (SEKTOR 19, 20, 21) TERHADAP PDRB IO
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # Tentukan Indeks Sektor Target -->
+# Tentukan Indeks Sektor Target
 
-<!-- sektor_3 <- c(19, 20, 21) -->
+sektor_3 <- c(19, 20, 21)
 
-<!-- # Ambil nilai Upah & Gaji untuk 3 sektor tersebut dari Matriks IO -->
+# Ambil nilai Upah & Gaji untuk 3 sektor tersebut dari Matriks IO
 
-<!-- # Catatan: Pastikan 'baris_upah' sudah terdefinisi di R environment Anda (misal baris Kompensasi Tenaga Kerja) -->
+# Catatan: Pastikan 'baris_upah' sudah terdefinisi di R environment Anda (misal baris Kompensasi Tenaga Kerja)
 
-<!-- upah_3sektor <- sum(as.numeric(io[baris_upah, sektor_3]), na.rm = TRUE) -->
+upah_3sektor <- sum(as.numeric(io[baris_upah, sektor_3]), na.rm = TRUE)
 
-<!-- # Ambil total PDRB IO khusus untuk 3 sektor tersebut -->
+# Ambil total PDRB IO khusus untuk 3 sektor tersebut
 
-<!-- pdrb_3sektor_IO <- sum(as.numeric(pdrb_IO[sektor_3]), na.rm = TRUE) -->
+pdrb_3sektor_IO <- sum(as.numeric(pdrb_IO[sektor_3]), na.rm = TRUE)
 
-<!-- # Hitung Rasio Proporsi Upah & Gaji terhadap PDRB IO 3 Sektor -->
+# Hitung Rasio Proporsi Upah & Gaji terhadap PDRB IO 3 Sektor
 
-<!-- propUpahGaji_3sektor <- upah_3sektor / pdrb_3sektor_IO -->
+propUpahGaji_3sektor <- upah_3sektor / pdrb_3sektor_IO
 
-<!-- cat("--- Hasil Analisis Proporsi --- \n") -->
+cat("--- Hasil Analisis Proporsi --- \n")
 
-<!-- cat("Total Upah/Gaji (Sektor 19,20,21) : Rp", format(upah_3sektor, big.mark=","), "Juta\n") -->
+cat("Total Upah/Gaji (Sektor 19,20,21) : Rp", format(upah_3sektor, big.mark=","), "Juta\n")
 
-<!-- cat("Total PDRB IO (Sektor 19,20,21)   : Rp", format(pdrb_3sektor_IO, big.mark=","), "Juta\n") -->
+cat("Total PDRB IO (Sektor 19,20,21)   : Rp", format(pdrb_3sektor_IO, big.mark=","), "Juta\n")
 
-<!-- cat("Proporsi Upah & Gaji             : ", round(propUpahGaji_3sektor * 100, 2), "%\n\n") -->
+cat("Proporsi Upah & Gaji             : ", round(propUpahGaji_3sektor * 100, 2), "%\n\n")
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # 2. EKSTRAKSI PROYEKSI PDRB UNTUK SEKTOR 19, 20, 21 PER TAHUN & SKENARIO -->
+# 2. EKSTRAKSI PROYEKSI PDRB UNTUK SEKTOR 19, 20, 21 PER TAHUN & SKENARIO
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # Ambil vektor Tahun dari plot_df -->
+# Ambil vektor Tahun dari plot_df
 
-<!-- tahun_vec <- plot_df$Year -->
+tahun_vec <- plot_df$Year
 
-<!-- # Hitung Total PDRB Sektor 19, 20, 21 untuk tiap tahun pada masing-masing skenario -->
+# Hitung Total PDRB Sektor 19, 20, 21 untuk tiap tahun pada masing-masing skenario
 
-<!-- pdrb_3sektor_BAU    <- colSums(pdrb_BAU[sektor_3, , drop = FALSE]) -->
+pdrb_3sektor_BAU    <- colSums(pdrb_BAU[sektor_3, , drop = FALSE])
 
-<!-- pdrb_3sektor_LAS1B  <- colSums(pdrb_LAS1B[sektor_3, , drop = FALSE]) -->
+pdrb_3sektor_LAS1B  <- colSums(pdrb_LAS1B[sektor_3, , drop = FALSE])
 
-<!-- pdrb_3sektor_LAS12  <- colSums(pdrb_LAS12[sektor_3, , drop = FALSE]) -->
+pdrb_3sektor_LAS12  <- colSums(pdrb_LAS12[sektor_3, , drop = FALSE])
 
-<!-- pdrb_3sektor_LAS123 <- colSums(pdrb_LAS123[sektor_3, , drop = FALSE]) -->
+pdrb_3sektor_LAS123 <- colSums(pdrb_LAS123[sektor_3, , drop = FALSE])
 
-<!-- # Buat Data Frame Proyeksi PDRB 3 Sektor -->
+# Buat Data Frame Proyeksi PDRB 3 Sektor
 
-<!-- df_pdrb_3sektor <- data.frame( -->
+df_pdrb_3sektor <- data.frame(
 
-<!--   Year       = tahun_vec, -->
+  Year       = tahun_vec,
 
-<!--   pdrb_BAU    = pdrb_3sektor_BAU, -->
+  pdrb_BAU    = pdrb_3sektor_BAU,
 
-<!--   pdrb_LAS1B  = pdrb_3sektor_LAS1B, -->
+  pdrb_LAS1B  = pdrb_3sektor_LAS1B,
 
-<!--   pdrb_LAS12  = pdrb_3sektor_LAS12, -->
+  pdrb_LAS12  = pdrb_3sektor_LAS12,
 
-<!--   pdrb_LAS123 = pdrb_3sektor_LAS123 -->
+  pdrb_LAS123 = pdrb_3sektor_LAS123
 
-<!-- ) -->
+)
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # 3. PERHITUNGAN PROYEKSI UPAH & GAJI (SEKTOR 19, 20, 21) PER TAHUN & SKENARIO -->
+# 3. PERHITUNGAN PROYEKSI UPAH & GAJI (SEKTOR 19, 20, 21) PER TAHUN & SKENARIO
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # Kalikan PDRB 3 Sektor dengan Proporsi Upah/Gaji yang telah dihitung -->
+# Kalikan PDRB 3 Sektor dengan Proporsi Upah/Gaji yang telah dihitung
 
-<!-- df_upah_3sektor <- df_pdrb_3sektor %>% -->
+df_upah_3sektor <- df_pdrb_3sektor %>%
 
-<!--   mutate( -->
+  mutate(
 
-<!--     upah_BAU    = pdrb_BAU * propUpahGaji_3sektor, -->
+    upah_BAU    = pdrb_BAU * propUpahGaji_3sektor,
 
-<!--     upah_LAS1B  = pdrb_LAS1B * propUpahGaji_3sektor, -->
+    upah_LAS1B  = pdrb_LAS1B * propUpahGaji_3sektor,
 
-<!--     upah_LAS12  = pdrb_LAS12 * propUpahGaji_3sektor, -->
+    upah_LAS12  = pdrb_LAS12 * propUpahGaji_3sektor,
 
-<!--     upah_LAS123 = pdrb_LAS123 * propUpahGaji_3sektor -->
+    upah_LAS123 = pdrb_LAS123 * propUpahGaji_3sektor
 
-<!--   ) %>% -->
+  ) %>%
 
-<!--   select(Year, upah_BAU, upah_LAS1B, upah_LAS12, upah_LAS123) -->
+  select(Year, upah_BAU, upah_LAS1B, upah_LAS12, upah_LAS123)
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # 4. EKSPOR HASIL KE EXCEL -->
+# 4. EKSPOR HASIL KE EXCEL
 
-<!-- # ============================================================================== -->
+# ==============================================================================
 
-<!-- # Menyusun ringkasan proporsi dalam bentuk data frame untuk sheet penjelasan -->
+# Menyusun ringkasan proporsi dalam bentuk data frame untuk sheet penjelasan
 
-<!-- df_ringkasan <- data.frame( -->
+df_ringkasan <- data.frame(
 
-<!--   Indikator = c( -->
+  Indikator = c(
 
-<!--     "Total Upah & Gaji IO (Sektor 19, 20, 21)", -->
+    "Total Upah & Gaji IO (Sektor 19, 20, 21)",
 
-<!--     "Total PDRB IO (Sektor 19, 20, 21)", -->
+    "Total PDRB IO (Sektor 19, 20, 21)",
 
-<!--     "Proporsi Upah & Gaji terhadap PDRB (%)" -->
+    "Proporsi Upah & Gaji terhadap PDRB (%)"
 
-<!--   ), -->
+  ),
 
-<!--   Nilai = c( -->
+  Nilai = c(
 
-<!--     upah_3sektor, -->
+    upah_3sektor,
 
-<!--     pdrb_3sektor_IO, -->
+    pdrb_3sektor_IO,
 
-<!--     propUpahGaji_3sektor * 100 -->
+    propUpahGaji_3sektor * 100
 
-<!--   ) -->
+  )
 
-<!-- ) -->
+)
 
-<!-- # Ekspor beberapa sheet ke dalam satu file Excel -->
+# Ekspor beberapa sheet ke dalam satu file Excel
 
-<!-- write_xlsx( -->
+write_xlsx(
 
-<!--   list( -->
+  list(
 
-<!--     "Ringkasan_Proporsi"     = df_ringkasan, -->
+    "Ringkasan_Proporsi"     = df_ringkasan,
 
-<!--     "Proyeksi_PDRB_Sektor3"  = df_pdrb_3sektor, -->
+    "Proyeksi_PDRB_Sektor3"  = df_pdrb_3sektor,
 
-<!--     "Proyeksi_Upah_Sektor3"  = df_upah_3sektor -->
+    "Proyeksi_Upah_Sektor3"  = df_upah_3sektor
 
-<!--   ), -->
+  ),
 
-<!--   path = "Proyeksi_Sektor_19_20_21_BETIBEL.xlsx" -->
+  path = "Proyeksi_Sektor_19_20_21_BETIBEL.xlsx"
 
-<!-- ) -->
+)
 
-<!-- cat(" File Excel berhasil disimpan: 'Proyeksi_Sektor_19_20_21_BETIBEL.xlsx'\n") -->
+cat(" File Excel berhasil disimpan: 'Proyeksi_Sektor_19_20_21_BETIBEL.xlsx'\n")
 
-<!-- ``` -->
+```
