@@ -234,6 +234,7 @@ Lahan2025 <- BAULahan[tahunDasar]
 Lahan2025 <- unlist(Lahan2025)
 Lahan2025_diag <- diag(Lahan2025)
 LDM_matrix <- as.matrix(LDM[,])
+LDM_matrix[is.na(LDM_matrix)] <- 0
 storage.mode(LDM_matrix) <- "double"
 LR_matrix   <- LDM_matrix %*% Lahan2025_diag
 LR <- rowSums(LR_matrix, na.rm = TRUE)
@@ -1907,6 +1908,7 @@ Proyeksi perubahan penggunaan lahan dan pemanfaatan ruang perairan memasukkan un
 final_results <- matrix(NA, nrow = nrow(LDM_matrix), ncol = ncol(LASArea))
 
 SType1 <- as.matrix(SType1[,])
+SType1[is.na(SType1)] <- 0
 
 storage.mode(SType1) <- "double"
 
@@ -2003,6 +2005,7 @@ Seluruh asumsi pada IMLaS-1, dipadukan dengan peningkatan produktivitas melalui 
 final_results <- matrix(NA, nrow = nrow(LDM_matrix), ncol = ncol(LASArea))
 
 SType2 <- as.matrix(SType2) + 1
+SType1[is.na(SType1)] <- 0
 
 storage.mode(SType2) <- "double"
 
@@ -2072,6 +2075,7 @@ Seluruh asumsi pada IMLaS2, dipadukan dengan upaya mengurangi ekspor bahan menta
 
 ```{r, imlas3, echo = FALSE, warning=FALSE}
 SType3 <- as.data.frame(SType3)
+SType1[is.na(SType1)] <- 0
 
 # ==============================================================================
 # Identifikasi kolom SType3: COLUMN | FROM | TO | tahun simulasi
