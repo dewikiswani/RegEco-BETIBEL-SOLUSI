@@ -891,12 +891,15 @@ Dari 15 sektor dengan nilai import effect tertinggi, tidak terdapat sektor berba
 p_import_colored
 
 ```
+
 ## Simulation BAU
 
 #### Definisi Skenario
+
 Skenario ini merupakan proyeksi kondisi ekonomi dan lingkungan berdasarkan lintasan *status-quo* (Business As Usual), dengan asumsi tidak ada intervensi kebijakan baru atau perubahan signifikan dalam tata kelola sumber daya hingga tahun 2045.
 
 #### Asumsi Pertumbuhan
+
 Pertumbuhan ekonomi untuk sektor non-lahan (*unconstrained*) diproyeksikan menggunakan rata-rata tingkat pertumbuhan ekonomi tahunan masa lalu (berdasarkan data `RateUnconstrained`). Pertumbuhan sektor lahan (*constrained*) dibatasi secara eksogen oleh luasan tutupan lahan.
 
 ```{r bauSkenario, echo = FALSE, warning=FALSE}
@@ -974,6 +977,7 @@ plot_df <- data.frame(
 ```
 
 ### PDRB BAU
+
 ```{r, pdrbBAU, echo = FALSE, warning=FALSE}
 # ==============================================================================
 # 0. PARAMETER WAKTU SIMULASI (2025-2045)
@@ -1170,8 +1174,8 @@ knitr::kable(
   kableExtra::row_spec(4, bold = TRUE, background = "#EAEAEA")
 ```
 
-
 ### Serapan TK
+
 ```{r, tkBAU, echo = FALSE, warning=FALSE}
 # ==============================================================================
 # PROYEKSI SERAPAN TENAGA KERJA (2025–2045)
@@ -1262,8 +1266,8 @@ knitr::kable(
   kableExtra::row_spec(5, bold = TRUE, background = "#EAEAEA")
 ```
 
-
 ### Total Keuntungan Usaha
+
 ```{r, kuBAU, echo = FALSE, warning=FALSE}
 # ==============================================================================
 # PROYEKSI TOTAL KEUNTUNGAN USAHA (SURPLUS) (2025–2045)
@@ -1342,6 +1346,7 @@ knitr::kable(
 ```
 
 ### Keterkaitan SDA dengan sektor lain
+
 ```{r, keterkaitanBAU, echo = FALSE, warning=FALSE}
 v_constrained <- as.numeric(Constrained)
 v_constrained[is.na(v_constrained)] <- 0
@@ -1408,6 +1413,7 @@ knitr::kable(
 ```
 
 ### Pendapatan per Kapita
+
 ```{r, incomeBAU, echo = FALSE, warning=FALSE}
 proporsiupahgaji <- sum(upah_gaji, na.rm = TRUE) / sum(pdrb_IO, na.rm = TRUE)
 
@@ -1485,6 +1491,7 @@ knitr::kable(
 ```
 
 ### Total Pendapatan Tenaga Kerja
+
 ```{r, totIncomeBAU, echo = FALSE, warning=FALSE}
 val_awal_inc  <- df_income_total$income_BAU[df_income_total$Year == thDasar]
 val_akhir_inc <- df_income_total$income_BAU[df_income_total$Year == thAkhir]
@@ -1546,8 +1553,8 @@ knitr::kable(
 
 ```
 
-
 ### Koefisien kebutuhan lahan (LRC)
+
 ```{r, lrcBAU, echo = FALSE, warning=FALSE}
 # ==============================================================================
 # PERHITUNGAN KOEFISIEN KEBUTUHAN LAHAN (LRC)
@@ -1613,6 +1620,7 @@ print(p_lrc_bar)
 ```
 
 ### Proyeksi PDRB dan pertumbuhan berdasakan KSM
+
 ```{r, ksmBAU, echo = FALSE, warning=FALSE}
 # ==============================================================================
 # AGREGASI PROYEKSI PDRB PER KSM
@@ -1704,7 +1712,8 @@ p_bar_cagr_ksm <- ggplot(df_ksm_summary, aes(x = reorder(KSM, CAGR_Percent), y =
 print(p_bar_cagr_ksm)
 ```
 
-## IMLaS 1,2,3 
+## IMLaS 1,2,3
+
 ## Simulation BAU
 
 ### Definisi
@@ -4879,43 +4888,49 @@ print(p_tren_ITFL)
 
 ```
 
+## Pendapatan Masyarakat Pesisir
+
+Pendapatan masyarakat pesisir menunjukkan pendapatan tenaga kerja yang berada di kawasan pesisir pantai. Penghitungan total pendapatan masyarakat pesisir diperoleh dari total kompensasi tenaga kerja di sektor ekonomi yang dominan berada di wilayah pesisir.
+
+Di Kabupaten Belitung dan Belitung Timur, sektor ekonomi yang dominan bergerak di kawasan pesisir adalah sektor perikanan tangkap (16) dan perikanan budidaya (17)
+
 ```{r, pesisir, echo = FALSE, warning=FALSE}
 
 # ==============================================================================
 
-# 1. ANALISIS PROPORSI UPAH & GAJI (SEKTOR 19, 20, 21) TERHADAP PDRB IO
+# 1. ANALISIS PROPORSI UPAH & GAJI (SEKTOR 16, 17) TERHADAP PDRB IO
 
 # ==============================================================================
 
 # Tentukan Indeks Sektor Target
 
-sektor_3 <- c(19, 20, 21)
+sektor_2 <- c(16, 17)
 
-# Ambil nilai Upah & Gaji untuk 3 sektor tersebut dari Matriks IO
+# Ambil nilai Upah & Gaji untuk 2 sektor tersebut dari Matriks IO
 
 # Catatan: Pastikan 'baris_upah' sudah terdefinisi di R environment Anda (misal baris Kompensasi Tenaga Kerja)
 
-upah_3sektor <- sum(as.numeric(io[baris_upah, sektor_3]), na.rm = TRUE)
+upah_2sektor <- sum(as.numeric(io[baris_upah, sektor_2]), na.rm = TRUE)
 
-# Ambil total PDRB IO khusus untuk 3 sektor tersebut
+# Ambil total PDRB IO khusus untuk 2 sektor tersebut
 
-pdrb_3sektor_IO <- sum(as.numeric(pdrb_IO[sektor_3]), na.rm = TRUE)
+pdrb_2sektor_IO <- sum(as.numeric(pdrb_IO[sektor_2]), na.rm = TRUE)
 
-# Hitung Rasio Proporsi Upah & Gaji terhadap PDRB IO 3 Sektor
+# Hitung Rasio Proporsi Upah & Gaji terhadap PDRB IO 2 Sektor
 
-propUpahGaji_3sektor <- upah_3sektor / pdrb_3sektor_IO
+propUpahGaji_2sektor <- upah_2sektor / pdrb_2sektor_IO
 
 cat("--- Hasil Analisis Proporsi --- \n")
 
-cat("Total Upah/Gaji (Sektor 19,20,21) : Rp", format(upah_3sektor, big.mark=","), "Juta\n")
+cat("Total Upah Masyarakat Pesisir (Sektor 16,17) : Rp", format(upah_2sektor, big.mark=","), "Juta\n")
 
-cat("Total PDRB IO (Sektor 19,20,21)   : Rp", format(pdrb_3sektor_IO, big.mark=","), "Juta\n")
+cat("Total PDRB IO Pesisir (Sektor 16,17)   : Rp", format(pdrb_2sektor_IO, big.mark=","), "Juta\n")
 
-cat("Proporsi Upah & Gaji             : ", round(propUpahGaji_3sektor * 100, 2), "%\n\n")
+cat("Proporsi Upah terhadap PDRB (Sektor 16,17)             : ", round(propUpahGaji_2sektor * 100, 2), "%\n\n")
 
 # ==============================================================================
 
-# 2. EKSTRAKSI PROYEKSI PDRB UNTUK SEKTOR 19, 20, 21 PER TAHUN & SKENARIO
+# 2. EKSTRAKSI PROYEKSI PDRB UNTUK SEKTOR 16, 17 PER TAHUN & SKENARIO
 
 # ==============================================================================
 
@@ -4923,51 +4938,51 @@ cat("Proporsi Upah & Gaji             : ", round(propUpahGaji_3sektor * 100, 2),
 
 tahun_vec <- plot_df$Year
 
-# Hitung Total PDRB Sektor 19, 20, 21 untuk tiap tahun pada masing-masing skenario
+# Hitung Total PDRB Sektor 16, 17 untuk tiap tahun pada masing-masing skenario
 
-pdrb_3sektor_BAU    <- colSums(pdrb_BAU[sektor_3, , drop = FALSE])
+pdrb_2sektor_BAU    <- colSums(pdrb_BAU[sektor_2, , drop = FALSE])
 
-pdrb_3sektor_LAS1B  <- colSums(pdrb_LAS1B[sektor_3, , drop = FALSE])
+pdrb_2sektor_LAS1B  <- colSums(pdrb_LAS1B[sektor_2, , drop = FALSE])
 
-pdrb_3sektor_LAS12  <- colSums(pdrb_LAS12[sektor_3, , drop = FALSE])
+pdrb_2sektor_LAS12  <- colSums(pdrb_LAS12[sektor_2, , drop = FALSE])
 
-pdrb_3sektor_LAS123 <- colSums(pdrb_LAS123[sektor_3, , drop = FALSE])
+pdrb_2sektor_LAS123 <- colSums(pdrb_LAS123[sektor_2, , drop = FALSE])
 
-# Buat Data Frame Proyeksi PDRB 3 Sektor
+# Buat Data Frame Proyeksi PDRB 2 Sektor
 
-df_pdrb_3sektor <- data.frame(
+df_pdrb_2sektor <- data.frame(
 
   Year       = tahun_vec,
 
-  pdrb_BAU    = pdrb_3sektor_BAU,
+  pdrb_BAU    = pdrb_2sektor_BAU,
 
-  pdrb_LAS1B  = pdrb_3sektor_LAS1B,
+  pdrb_LAS1B  = pdrb_2sektor_LAS1B,
 
-  pdrb_LAS12  = pdrb_3sektor_LAS12,
+  pdrb_LAS12  = pdrb_2sektor_LAS12,
 
-  pdrb_LAS123 = pdrb_3sektor_LAS123
+  pdrb_LAS123 = pdrb_2sektor_LAS123
 
 )
 
 # ==============================================================================
 
-# 3. PERHITUNGAN PROYEKSI UPAH & GAJI (SEKTOR 19, 20, 21) PER TAHUN & SKENARIO
+# 3. PERHITUNGAN PROYEKSI UPAH & GAJI (SEKTOR 16, 17) PER TAHUN & SKENARIO
 
 # ==============================================================================
 
-# Kalikan PDRB 3 Sektor dengan Proporsi Upah/Gaji yang telah dihitung
+# Kalikan PDRB 2 Sektor dengan Proporsi Upah/Gaji yang telah dihitung
 
-df_upah_3sektor <- df_pdrb_3sektor %>%
+df_upah_2sektor <- df_pdrb_2sektor %>%
 
   mutate(
 
-    upah_BAU    = pdrb_BAU * propUpahGaji_3sektor,
+    upah_BAU    = pdrb_BAU * propUpahGaji_2sektor,
 
-    upah_LAS1B  = pdrb_LAS1B * propUpahGaji_3sektor,
+    upah_LAS1B  = pdrb_LAS1B * propUpahGaji_2sektor,
 
-    upah_LAS12  = pdrb_LAS12 * propUpahGaji_3sektor,
+    upah_LAS12  = pdrb_LAS12 * propUpahGaji_2sektor,
 
-    upah_LAS123 = pdrb_LAS123 * propUpahGaji_3sektor
+    upah_LAS123 = pdrb_LAS123 * propUpahGaji_2sektor
 
   ) %>%
 
@@ -4975,7 +4990,171 @@ df_upah_3sektor <- df_pdrb_3sektor %>%
 
 # ==============================================================================
 
-# 4. EKSPOR HASIL KE EXCEL
+# 4. GRAFIK PENDAPATAN MASYARAKAT PESISIR (SEKTOR 16, 17) 2025-2045
+
+# ==============================================================================
+
+library(ggplot2)
+library(tidyr)
+library(ggrepel)
+
+# Ubah data dari format lebar (1 kolom per skenario) ke format panjang (1 baris per tahun-skenario)
+
+df_upah_long <- df_upah_2sektor %>%
+  pivot_longer(
+    cols      = c(upah_BAU, upah_LAS1B, upah_LAS12, upah_LAS123),
+    names_to  = "Skenario",
+    values_to = "Pendapatan"
+  ) %>%
+  mutate(
+    Skenario = factor(
+      Skenario,
+      levels = c("upah_BAU", "upah_LAS1B", "upah_LAS12", "upah_LAS123"),
+      labels = c("BAU", "IMLaS-1B", "IMLaS-2", "IMLaS-3")
+    )
+  )
+
+# Warna garis per skenario (disamakan dengan grafik pendapatan per kapita)
+
+warna_skenario <- c(
+  "BAU"      = "#3C78C0",
+  "IMLaS-1B" = "#C0392B",
+  "IMLaS-2"  = "#7CCD1E",
+  "IMLaS-3"  = "#8E44AD"
+)
+
+# Titik yang diberi label: awal (BAU), akhir BAU, dan skenario tertinggi di tahun akhir
+
+tahun_awal  <- min(df_upah_long$Year)
+tahun_akhir <- max(df_upah_long$Year)
+
+df_label_pesisir <- bind_rows(
+  df_upah_long %>% filter(Year == tahun_awal,  Skenario == "BAU"),
+  df_upah_long %>% filter(Year == tahun_akhir, Skenario == "BAU"),
+  df_upah_long %>% filter(Year == tahun_akhir) %>%
+    slice_max(Pendapatan, n = 1, with_ties = FALSE)
+) %>%
+  distinct(Year, Skenario, .keep_all = TRUE) %>%
+  mutate(teks = format(round(Pendapatan, 0), big.mark = ",", trim = TRUE))
+
+# Buat grafik
+
+p_pendapatan_pesisir <- ggplot(df_upah_long, aes(x = Year, y = Pendapatan)) +
+  geom_line(aes(color = Skenario), linewidth = 1.1) +
+  geom_point(aes(color = Skenario), size = 2.5) +
+  geom_label_repel(
+    data               = df_label_pesisir,
+    aes(label = teks),
+    fontface           = "bold",
+    fill               = "grey92",
+    color              = "black",
+    size               = 4.5,
+    box.padding        = 0.6,
+    min.segment.length = 0,
+    segment.color      = "grey40",
+    show.legend        = FALSE
+  ) +
+  scale_color_manual(values = warna_skenario) +
+  scale_x_continuous(breaks = seq(2025, 2045, 5)) +
+  scale_y_continuous(
+    labels = function(x) format(x, big.mark = ",", scientific = FALSE),
+    expand = expansion(mult = c(0.05, 0.12))
+  ) +
+  labs(
+    title = "Pendapatan Masyarakat Pesisir 2025\u20132045",
+    x     = "Tahun",
+    y     = "Juta rupiah"
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(
+    plot.title         = element_text(face = "bold", hjust = 0.5, size = 16),
+    legend.position    = "bottom",
+    legend.title       = element_blank(),
+    panel.grid.minor   = element_blank(),
+    panel.grid.major.x = element_blank()
+  )
+
+print(p_pendapatan_pesisir)
+
+
+# ==============================================================================
+
+# 5. TABEL PERBANDINGAN PENDAPATAN PESISIR (BAU vs LAS1+2+3) TAHUN 2045
+
+# ==============================================================================
+
+library(knitr)
+library(kableExtra)
+
+# Tahun awal, tahun akhir, dan rentang tahun
+
+tahun_num_pesisir <- as.numeric(df_upah_2sektor$Year)
+th_awal_pesisir   <- min(tahun_num_pesisir)
+th_akhir_pesisir  <- max(tahun_num_pesisir)
+n_tahun_pesisir   <- th_akhir_pesisir - th_awal_pesisir
+
+# Ambil nilai awal dan akhir untuk BAU dan IMLaS-3 (LAS1+2+3)
+
+bau_awal  <- df_upah_2sektor$upah_BAU[tahun_num_pesisir == th_awal_pesisir]
+bau_akhir <- df_upah_2sektor$upah_BAU[tahun_num_pesisir == th_akhir_pesisir]
+las_awal  <- df_upah_2sektor$upah_LAS123[tahun_num_pesisir == th_awal_pesisir]
+las_akhir <- df_upah_2sektor$upah_LAS123[tahun_num_pesisir == th_akhir_pesisir]
+
+# Hitung indikator perbandingan
+
+selisih_pesisir  <- las_akhir - bau_akhir
+persen_pesisir   <- selisih_pesisir / bau_akhir * 100
+cagr_bau_pesisir <- ((bau_akhir / bau_awal)^(1 / n_tahun_pesisir) - 1) * 100
+cagr_las_pesisir <- ((las_akhir / las_awal)^(1 / n_tahun_pesisir) - 1) * 100
+
+# Fungsi bantu format "Rp xx,xxx.xx Juta"
+
+fmt_rp_juta <- function(x) {
+  paste0("Rp ", format(round(x, 2), big.mark = ",", nsmall = 2, trim = TRUE), " Juta")
+}
+
+# Susun isi tabel
+
+df_tabel_pesisir <- data.frame(
+  `Parameter Indikator` = c(
+    paste0("Pendapatan Pesisir BAU ", th_akhir_pesisir),
+    paste0("Pendapatan Pesisir IMLaS-3 (LAS1+2+3) ", th_akhir_pesisir),
+    "Selisih Tambahan Pendapatan (Juta Rp)",
+    "Persentase Kenaikan dibanding BAU (%)",
+    paste0("Rerata Laju Pertumbuhan BAU (", th_awal_pesisir, "\u2013", th_akhir_pesisir, ")"),
+    paste0("Rerata Laju Pertumbuhan IMLaS-3 (", th_awal_pesisir, "\u2013", th_akhir_pesisir, ")")
+  ),
+  `Nilai Simulasi` = c(
+    fmt_rp_juta(bau_akhir),
+    fmt_rp_juta(las_akhir),
+    fmt_rp_juta(selisih_pesisir),
+    sprintf("%+.2f%%", persen_pesisir),
+    sprintf("%.2f%%", cagr_bau_pesisir),
+    sprintf("%.2f%%", cagr_las_pesisir)
+  ),
+  check.names = FALSE
+)
+
+# Buat tabel bergaya (baris berselang warna, baris persentase dicetak tebal)
+
+tabel_pesisir <- kbl(
+  df_tabel_pesisir,
+  align   = c("l", "r"),
+  caption = paste0("Perbandingan Pendapatan Masyarakat Pesisir (BAU vs. LAS1+2+3) Tahun ",
+                   th_akhir_pesisir)
+) %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = TRUE) %>%
+  row_spec(0, bold = TRUE) %>%
+  row_spec(4, bold = TRUE, background = "#EBEBEB")
+
+# PENTING: panggil di barisnya sendiri, JANGAN dibungkus print()
+
+tabel_pesisir
+
+
+# ==============================================================================
+
+# 6. EKSPOR HASIL KE EXCEL
 
 # ==============================================================================
 
@@ -4985,9 +5164,9 @@ df_ringkasan <- data.frame(
 
   Indikator = c(
 
-    "Total Upah & Gaji IO (Sektor 19, 20, 21)",
+    "Total Upah & Gaji IO (Sektor 16, 17)",
 
-    "Total PDRB IO (Sektor 19, 20, 21)",
+    "Total PDRB IO (Sektor 16, 17)",
 
     "Proporsi Upah & Gaji terhadap PDRB (%)"
 
@@ -4995,11 +5174,11 @@ df_ringkasan <- data.frame(
 
   Nilai = c(
 
-    upah_3sektor,
+    upah_2sektor,
 
-    pdrb_3sektor_IO,
+    pdrb_2sektor_IO,
 
-    propUpahGaji_3sektor * 100
+    propUpahGaji_2sektor * 100
 
   )
 
@@ -5013,16 +5192,14 @@ write_xlsx(
 
     "Ringkasan_Proporsi"     = df_ringkasan,
 
-    "Proyeksi_PDRB_Sektor3"  = df_pdrb_3sektor,
+    "Proyeksi_PDRB_Sektor2"  = df_pdrb_2sektor,
 
-    "Proyeksi_Upah_Sektor3"  = df_upah_3sektor
+    "Proyeksi_Upah_Sektor2"  = df_upah_2sektor
 
   ),
 
-  path = "Proyeksi_Sektor_19_20_21_BETIBEL.xlsx"
+  path = "Proyeksi_Sektor_16_17_BETIBEL.xlsx"
 
 )
-
-cat(" File Excel berhasil disimpan: 'Proyeksi_Sektor_19_20_21_BETIBEL.xlsx'\n")
 
 ```
