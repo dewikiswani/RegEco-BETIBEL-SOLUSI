@@ -2562,7 +2562,7 @@ p_bar_growth <- ggplot(df_bar_chart, aes(x = Kelompok, y = Growth, fill = Skenar
 
     labels = function(x) paste0(format(x, nsmall = 1), "%"),
 
-    limits = c(1.5, 4.5), # Rentang sumbu Y mirip contoh gambar
+    limits = c(1.5, 5), # Rentang sumbu Y mirip contoh gambar
 
     oob = rescale_none
 
