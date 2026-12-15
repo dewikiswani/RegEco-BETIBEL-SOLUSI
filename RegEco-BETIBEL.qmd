@@ -249,10 +249,6 @@ LPC[is.na(LPC) | is.infinite(LPC)] <- 0
 
 ## Linkages analysis
 
-Analisis keterkaitan sektor digunakan untuk mengetahui seberapa kuat interaksi antarsektor dalam suatu wilayah melalui hubungan input yang dibutuhkan dan output yang dihasilkan. Keterkaitan antarsektor dapat dilihat dari dua arah, yaitu keterkaitan ke belakang (backward linkage) dan keterkaitan ke depan (forward linkage). Semakin tinggi nilai backward linkage, semakin besar ketergantungan suatu sektor terhadap input yang berasal dari sektor-sektor lainnya. Sementara itu, semakin tinggi nilai forward linkage, semakin besar peran output suatu sektor sebagai input bagi sektor-sektor lainnya.
-
-Klasifikasi sektor dalam diagram dilakukan berdasarkan Indeks Daya Penyebaran (backward linkage) dan Indeks Derajat Kepekaan (forward linkage), dengan nilai 1,00 sebagai threshold yang merepresentasikan rata-rata keterkaitan antarsektor. Dengan demikian, sektor dengan nilai indeks lebih dari 1 menunjukkan keterkaitan yang berada di atas rata-rata, sedangkan nilai kurang dari 1 menunjukkan keterkaitan yang berada di bawah rata-rata.
-
 ```{r, linkage, echo = FALSE, warning=FALSE, fig.width=16, fig.height=9, out.width="100%"}
 # ==============================================================================
 # MENGHITUNG Backward dan Forward Linkage
@@ -577,15 +573,204 @@ ggsave(
 
 ```
 
+
+```{r, hitung-narasi-linkage-betibel, include = FALSE}
+# 1. Hitung Backward & Forward Linkage dasar
+tbl_b  <- colSums(Leontief_Inverse);
+itbl_b <- tbl_b / mean(tbl_b);
+tfl_b  <- rowSums(Leontief_Inverse);
+itfl_b <- tfl_b / mean(tfl_b);
+
+raw_const_link_b <- as.numeric(DeskripsiSektor$Constrained[1:jml_sektor]);
+is_lahan_link_b  <- ifelse(!is.na(raw_const_link_b) & raw_const_link_b == 1, 1, 0);
+
+df_link_betibel <- data.frame(
+  nama_Sektor = namaSektor,
+  ITBL        = itbl_b,
+  ITFL        = itfl_b,
+  Is_Lahan    = is_lahan_link_b
+) %>%
+  left_join(DeskripsiSektor %>% select(NamaSektor, KSM), by = c("nama_Sektor" = "NamaSektor")) %>%
+  mutate(
+    Kuadran = case_when(
+      ITBL > 1 & ITFL > 1  ~ "K1",
+      ITBL > 1 & ITFL <= 1 ~ "K2",
+      ITBL <= 1 & ITFL > 1 ~ "K3",
+      TRUE                 ~ "K4"
+    )
+  );
+
+# 2. Ringkasan jumlah sektor mikro per kuadran & sektor kunci (K1)
+n_k1_b <- sum(df_link_betibel$Kuadran == "K1");
+n_k2_b <- sum(df_link_betibel$Kuadran == "K2");
+n_k3_b <- sum(df_link_betibel$Kuadran == "K3");
+n_k4_b <- sum(df_link_betibel$Kuadran == "K4");
+
+sektor_k1_b <- df_link_betibel %>%
+  filter(Kuadran == "K1") %>%
+  arrange(desc(ITBL + ITFL)) %>%
+  pull(nama_Sektor);
+
+txt_sektor_k1_b <- ifelse(
+  length(sektor_k1_b) > 0,
+  paste(sektor_k1_b, collapse = ", "),
+  "tidak terdapat sektor"
+);
+
+n_lahan_k1_b <- sum(df_link_betibel$Kuadran == "K1" & df_link_betibel$Is_Lahan == 1);
+
+# 3. Ringkasan Sektor Makro (KSM) yang masuk Kuadran I
+ksm_k1_b <- df_link_betibel %>%
+  filter(!is.na(KSM) & KSM != "") %>%
+  group_by(KSM) %>%
+  summarise(
+    Mean_ITBL = mean(ITBL, na.rm = TRUE),
+    Mean_ITFL = mean(ITFL, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  filter(Mean_ITBL > 1 & Mean_ITFL > 1) %>%
+  pull(KSM);
+
+txt_ksm_k1_b <- ifelse(
+  length(ksm_k1_b) > 0,
+  paste(ksm_k1_b, collapse = ", "),
+  "belum terdapat kategori sektor makro"
+);
+```
+
+Analisis keterkaitan sektor digunakan untuk mengetahui seberapa kuat interaksi antarsektor dalam suatu wilayah melalui hubungan input yang dibutuhkan dan output yang dihasilkan. Keterkaitan antarsektor dapat dilihat dari dua arah, yaitu keterkaitan ke belakang (*backward linkage*) dan keterkaitan ke depan (*forward linkage*). Semakin tinggi nilai *backward linkage*, semakin besar ketergantungan suatu sektor terhadap input yang berasal dari sektor-sektor lainnya. Sementara itu, semakin tinggi nilai *forward linkage*, semakin besar peran output suatu sektor sebagai input bagi sektor-sektor lainnya.
+
+Klasifikasi sektor dalam diagram dilakukan berdasarkan Indeks Daya Penyebaran (*backward linkage*) dan Indeks Derajat Kepekaan (*forward linkage*), dengan nilai 1,00 sebagai *threshold* yang merepresentasikan rata-rata keterkaitan antarsektor. Dengan demikian, sektor dengan nilai indeks lebih dari 1 menunjukkan keterkaitan yang berada di atas rata-rata, sedangkan nilai kurang dari 1 menunjukkan keterkaitan yang berada di bawah rata-rata.
+
+Hasil pemetaan struktur keterkaitan ekonomi wilayah BETIBEL menunjukkan bahwa pada tingkat mikro terdapat **`r n_k1_b`** sektor yang tergolong sebagai **Sektor Kunci (Kuadran I)** dengan nilai ITBL dan ITFL di atas rata-rata (> 1,00), yakni: **`r txt_sektor_k1_b`** (di mana **`r n_lahan_k1_b`** di antaranya merupakan sektor berbasis lahan). Sementara itu, **`r n_k2_b`** sektor berada pada **Kuadran II** (pendorong hulu dengan daya penyebaran tinggi), **`r n_k3_b`** sektor pada **Kuadran III** (pendukung hilir dengan derajat kepekaan tinggi), dan **`r n_k4_b`** sektor lainnya berada pada **Kuadran IV** (keterkaitan di bawah rata-rata). Secara agregat Klasifikasi Sektor Makro (KSM), kelompok sektor yang menempati posisi strategis sebagai **Sektor Kunci (Kuadran I)** adalah **`r txt_ksm_k1_b`**.
+
 ## Multiplier Analysis
 
+```{r, hitung-narasi-multiplier-betibel, include = FALSE}
+# 1. Hitung komponen multiplier
+upah_gaji_b <- as.numeric(io[baris_upah, kolom_Sektor]);
+upah_gaji_b[is.na(upah_gaji_b)] <- 0;
+h_b <- ifelse(X_prov > 0, upah_gaji_b / X_prov, 0);
+
+tk_b <- as.numeric(DeskripsiSektor$TenagaKerja[1:jml_sektor]);
+tk_b[is.na(tk_b)] <- 0;
+w_b <- ifelse(X_prov > 0, tk_b / X_prov, 0);
+
+impor_b <- as.numeric(io[baris_impor, kolom_Sektor]);
+impor_b[is.na(impor_b)] <- 0;
+im_b <- ifelse(X_prov > 0, impor_b / X_prov, 0);
+
+out_mult_b <- as.vector(colSums(Leontief_Inverse));
+inc_eff_b  <- as.vector(colSums(diag(h_b) %*% Leontief_Inverse));
+lab_eff_b  <- as.vector(colSums(diag(w_b) %*% Leontief_Inverse));
+imp_eff_b  <- as.vector(colSums(diag(im_b) %*% Leontief_Inverse));
+
+raw_constrained_b <- as.numeric(DeskripsiSektor$Constrained[1:jml_sektor]);
+is_lahan_b <- ifelse(!is.na(raw_constrained_b) & raw_constrained_b == 1, 1, 0);
+
+df_mult_betibel <- data.frame(
+  nama_Sektor = namaSektor,
+  Is_Lahan    = is_lahan_b,
+  Output_Mult = out_mult_b,
+  Income_Eff  = inc_eff_b,
+  Labour_Eff  = lab_eff_b,
+  Import_Eff  = imp_eff_b
+);
+
+# 2. Ekstraksi Top 3 & Top 15 masing-masing indikator
+# --- Output ---
+top_out_b <- df_mult_betibel %>% arrange(desc(Output_Mult));
+txt_out1_nama_b <- top_out_b$nama_Sektor[1];
+txt_out1_val_b  <- format(round(top_out_b$Output_Mult[1], 4), decimal.mark = ",");
+txt_out1_rp_b   <- format(round(top_out_b$Output_Mult[1], 2), decimal.mark = ",");
+txt_out2_nama_b <- top_out_b$nama_Sektor[2];
+txt_out2_val_b  <- format(round(top_out_b$Output_Mult[2], 4), decimal.mark = ",");
+txt_out3_nama_b <- top_out_b$nama_Sektor[3];
+txt_out3_val_b  <- format(round(top_out_b$Output_Mult[3], 4), decimal.mark = ",");
+
+n_lahan_out15_b <- top_out_b %>% slice(1:15) %>% filter(Is_Lahan == 1) %>% nrow();
+lahan_out15_b   <- top_out_b %>% slice(1:15) %>% filter(Is_Lahan == 1) %>% pull(nama_Sektor);
+txt_lahan_out_b <- ifelse(
+  n_lahan_out15_b == 0,
+  "belum terdapat sektor berbasis lahan yang masuk dalam kelompok tersebut",
+  paste0("terdapat ", n_lahan_out15_b, " sektor berbasis lahan yang masuk dalam kelompok tersebut (", paste(lahan_out15_b, collapse = ", "), ")")
+);
+
+# --- Labour ---
+top_lab_b <- df_mult_betibel %>% arrange(desc(Labour_Eff));
+txt_lab1_nama_b   <- top_lab_b$nama_Sektor[1];
+txt_lab1_val_b    <- format(round(top_lab_b$Labour_Eff[1], 4), decimal.mark = ",");
+txt_lab1_milyar_b <- format(round(top_lab_b$Labour_Eff[1] * 1000, 0), big.mark = ".", decimal.mark = ",");
+txt_lab2_nama_b   <- top_lab_b$nama_Sektor[2];
+txt_lab2_val_b    <- format(round(top_lab_b$Labour_Eff[2], 4), decimal.mark = ",");
+txt_lab3_nama_b   <- top_lab_b$nama_Sektor[3];
+txt_lab3_val_b    <- format(round(top_lab_b$Labour_Eff[3], 4), decimal.mark = ",");
+
+lahan_lab15_b   <- top_lab_b %>% slice(1:15) %>% filter(Is_Lahan == 1) %>% pull(nama_Sektor);
+n_lahan_lab15_b <- length(lahan_lab15_b);
+txt_lahan_lab_b <- paste(lahan_lab15_b, collapse = ", ");
+
+# --- Income ---
+top_inc_b <- df_mult_betibel %>% arrange(desc(Income_Eff));
+txt_inc1_nama_b <- top_inc_b$nama_Sektor[1];
+txt_inc1_val_b  <- format(round(top_inc_b$Income_Eff[1], 4), decimal.mark = ",");
+txt_inc1_ribu_b <- format(round(top_inc_b$Income_Eff[1] * 1000, 0), big.mark = ".", decimal.mark = ",");
+txt_inc2_nama_b <- top_inc_b$nama_Sektor[2];
+txt_inc2_val_b  <- format(round(top_inc_b$Income_Eff[2], 4), decimal.mark = ",");
+txt_inc3_nama_b <- top_inc_b$nama_Sektor[3];
+txt_inc3_val_b  <- format(round(top_inc_b$Income_Eff[3], 4), decimal.mark = ",");
+
+lahan_inc15_b   <- top_inc_b %>% slice(1:15) %>% filter(Is_Lahan == 1) %>% pull(nama_Sektor);
+n_lahan_inc15_b <- length(lahan_inc15_b);
+txt_lahan_inc_b <- ifelse(
+  n_lahan_inc15_b == 0,
+  "belum terdapat sektor berbasis lahan",
+  paste0("terdapat ", n_lahan_inc15_b, " sektor berbasis lahan yaitu ", paste(lahan_inc15_b, collapse = ", "))
+);
+
+# --- Import ---
+top_imp_b <- df_mult_betibel %>% arrange(desc(Import_Eff));
+txt_imp1_nama_b <- top_imp_b$nama_Sektor[1];
+txt_imp1_val_b  <- format(round(top_imp_b$Import_Eff[1], 4), decimal.mark = ",");
+txt_imp1_ribu_b <- format(round(top_imp_b$Import_Eff[1] * 1000, 0), big.mark = ".", decimal.mark = ",");
+txt_imp2_nama_b <- top_imp_b$nama_Sektor[2];
+txt_imp2_val_b  <- format(round(top_imp_b$Import_Eff[2], 4), decimal.mark = ",");
+txt_imp3_nama_b <- top_imp_b$nama_Sektor[3];
+txt_imp3_val_b  <- format(round(top_imp_b$Import_Eff[3], 4), decimal.mark = ",");
+
+n_lahan_imp15_b <- top_imp_b %>% slice(1:15) %>% filter(Is_Lahan == 1) %>% nrow();
+lahan_imp15_b   <- top_imp_b %>% slice(1:15) %>% filter(Is_Lahan == 1) %>% pull(nama_Sektor);
+txt_lahan_imp_b <- ifelse(
+  n_lahan_imp15_b == 0,
+  "tidak terdapat sektor berbasis lahan",
+  paste0("hanya terdapat ", n_lahan_imp15_b, " sektor berbasis lahan (", paste(lahan_imp15_b, collapse = ", "), ")")
+);
+
+lahan_inc15_b   <- top_inc_b %>% slice(1:15) %>% filter(Is_Lahan == 1) %>% pull(nama_Sektor);
+n_lahan_inc15_b <- length(lahan_inc15_b);
+
+txt_lahan_inc_b <- dplyr::case_when(
+  n_lahan_inc15_b == 0 ~ "belum terdapat sektor berbasis lahan yang masuk dalam kelompok tersebut",
+  n_lahan_inc15_b <= 3 ~ paste0("hanya terdapat ", n_lahan_inc15_b, " sektor berbasis lahan yaitu ", paste(lahan_inc15_b, collapse = ", ")),
+  n_lahan_inc15_b <= 7 ~ paste0("terdapat ", n_lahan_inc15_b, " sektor berbasis lahan yaitu ", paste(lahan_inc15_b, collapse = ", ")),
+  TRUE                 ~ paste0("mayoritas diisi oleh sektor berbasis lahan (", n_lahan_inc15_b, " dari 15 sektor), yaitu ", paste(lahan_inc15_b, collapse = ", "))
+);
+
+txt_kesimpulan_inc_b <- dplyr::case_when(
+  n_lahan_inc15_b == 0 ~ "Hal ini menunjukkan bahwa penciptaan pendapatan rumah tangga berbasis upah dan gaji formal masih didominasi oleh sektor jasa dan non-lahan, sementara pendapatan masyarakat pada sektor berbasis lahan lebih banyak terakumulasi dalam bentuk surplus usaha/pendapatan mandiri rumah tangga (mixed income) di luar komponen upah formal.",
+  n_lahan_inc15_b <= 3 ~ "Hal ini menunjukkan bahwa penciptaan pendapatan rumah tangga berbasis upah dan gaji formal masih didominasi oleh sektor jasa dan non-lahan yang bersifat padat gaji, sedangkan pada sektor berbasis lahan, nilai tambah ekonomi masyarakat lebih banyak tercermin dalam bentuk surplus usaha/pendapatan usaha rumah tangga dibandingkan upah formal.",
+  n_lahan_inc15_b <= 7 ~ "Hal ini menunjukkan bahwa sektor berbasis lahan memiliki kontribusi yang cukup berimbang bersama sektor jasa dalam mendorong pembentukan pendapatan rumah tangga di wilayah studi.",
+  TRUE                 ~ "Hal ini mengindikasikan bahwa sektor berbasis lahan mendominasi struktur penciptaan pendapatan rumah tangga di wilayah studi, sehingga stimulus permintaan akhir pada komoditas berbasis lahan akan mengalir secara luas sebagai peningkatan pendapatan masyarakat."
+);
+
+```
 Analisis multiplier digunakan untuk mengetahui besarnya dampak ekonomi yang ditimbulkan oleh perubahan permintaan akhir pada suatu sektor terhadap perekonomian secara keseluruhan. Dampak ekonomi yang dianalisis meliputi output, tenaga kerja, pendapatan, dan kebutuhan impor.
 
-Output multiplier menunjukkan besarnya perubahan total output seluruh sektor yang ditimbulkan oleh adanya perubahan permintaan akhir pada suatu sektor. Hasil analisis output multiplier di wilayah BETIBEL tahun 2025 menunjukkan bahwa sektor penggilingan padi memiliki nilai output multiplier tertinggi, diikuti oleh sektor Kayu gergajian dan informasi & komunikasi. Sektor penggilingan padi memiliki nilai output multiplier sebesar 1.9705. Artinya, setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor tersebut akan mendorong peningkatan output perekonomian secara keseluruhan sebesar sekitar Rp 1,97 juta melalui keterkaitan antarsektor.
+Output multiplier menunjukkan besarnya perubahan total output seluruh sektor yang ditimbulkan oleh adanya perubahan permintaan akhir pada suatu sektor. Hasil analisis output multiplier di wilayah BETIBEL menunjukkan bahwa sektor **`r txt_out1_nama_b`** memiliki nilai output multiplier tertinggi (**`r txt_out1_val_b`**), diikuti oleh sektor **`r txt_out2_nama_b`** (**`r txt_out2_val_b`**) dan **`r txt_out3_nama_b`** (**`r txt_out3_val_b`**). Sektor **`r txt_out1_nama_b`** memiliki nilai output multiplier sebesar **`r txt_out1_val_b`**. Artinya, setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor tersebut akan mendorong peningkatan output perekonomian secara keseluruhan sebesar sekitar Rp **`r txt_out1_rp_b`** juta melalui keterkaitan antarsektor.
 
-Dari 15 sektor dengan nilai output multiplier tertinggi, belum terdapat sektor berbasis lahan yang masuk dalam kelompok tersebut. Hal ini menunjukkan bahwa, berdasarkan struktur keterkaitan input-output BETIBEL tahun 2025, sektor berbasis lahan belum menjadi sektor yang memiliki efek pengganda output paling besar dibandingkan sektor-sektor lainnya.
+Dari 15 sektor dengan nilai output multiplier tertinggi, **`r txt_lahan_out_b`**. Hal ini menunjukkan bahwa, berdasarkan struktur keterkaitan input-output BETIBEL, sektor berbasis lahan belum menjadi sektor yang memiliki efek pengganda output paling besar dibandingkan sektor-sektor lainnya.
 
-```{r, output-multiplier, multiplier, echo = FALSE, warning=FALSE}
+```{r, output-multiplier, echo = FALSE, warning=FALSE}
 # ==============================================================================
 # MENGHITUNG MULTIPLIERS (OUTPUT, INCOME, LABOUR, IMPORT)
 # TINGKAT SEKTORAL DAN RATA-RATA KSM (SEKTOR MAKRO)
@@ -861,31 +1046,31 @@ ggsave(
 
 ```
 
-Analisis Labour effect menunjukkan besarnya tambahan tenaga kerja yang terserap sebagai dampak dari peningkatan permintaan akhir pada suatu sektor, baik secara langsung maupun tidak langsung melalui keterkaitan antarsektor. Nilai labour effect dinyatakan dalam jumlah tenaga kerja yang terserap untuk setiap peningkatan permintaan akhir sebesar Rp1 juta.
+Analisis *labour effect* menunjukkan besarnya tambahan tenaga kerja yang terserap sebagai dampak dari peningkatan permintaan akhir pada suatu sektor, baik secara langsung maupun tidak langsung melalui keterkaitan antarsektor. Nilai *labour effect* dinyatakan dalam jumlah tenaga kerja yang terserap untuk setiap peningkatan permintaan akhir sebesar Rp1 juta.
 
-Hasil analisis labour effect di wilayah BETIBEL tahun 2025 menunjukkan bahwa sektor Perikanan tangkap memiliki labour effect tertinggi (0,4594), diikuti oleh sektor perikanan budidaya payau/laut (0.2937). Nilai labour effect sektor perikanan tangkap sebesar 0,4594 bermakna bahwa setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor tersebut berpotensi meningkatkan penyerapan tenaga kerja sekitar 0,4594 orang, atau setara dengan sekitar 46 orang untuk setiap peningkatan permintaan akhir sebanyak Rp1 miliar.
+Hasil analisis *labour effect* di wilayah BETIBEL menunjukkan bahwa sektor **`r txt_lab1_nama_b`** memiliki *labour effect* tertinggi (**`r txt_lab1_val_b`**), diikuti oleh sektor **`r txt_lab2_nama_b`** (**`r txt_lab2_val_b`**) dan **`r txt_lab3_nama_b`** (**`r txt_lab3_val_b`**). Nilai *labour effect* sektor **`r txt_lab1_nama_b`** sebesar **`r txt_lab1_val_b`** bermakna bahwa setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor tersebut berpotensi meningkatkan penyerapan tenaga kerja sekitar **`r txt_lab1_val_b`** orang, atau setara dengan sekitar **`r txt_lab1_milyar_b`** orang untuk setiap peningkatan permintaan akhir sebanyak Rp1 miliar.
 
-Berbeda dengan hasil output multiplier, sektor berbasis lahan cukup dominan dalam labour effect. Dari 15 sektor dengan nilai labour effect tertinggi, sebagian besar merupakan sektor berbasis lahan antara lain sektor produk peternakan lainnya, budidaya rumput laut, kopi, perikanan budidaya air tawar, unggas, dan sayuran. Hal ini menunjukkan bahwa sektor berbasis lahan di BETIBEL memiliki peran yang relatif besar dalam penyerapan tenaga kerja.
+Berbeda dengan hasil output multiplier, sektor berbasis lahan cukup dominan dalam *labour effect*. Dari 15 sektor dengan nilai *labour effect* tertinggi, **`r n_lahan_lab15_b`** sektor di antaranya merupakan sektor berbasis lahan antara lain sektor **`r txt_lahan_lab_b`**. Hal ini menunjukkan bahwa sektor berbasis lahan di BETIBEL memiliki peran yang relatif besar dalam penyerapan tenaga kerja.
 
 ```{r, labor-multiplier, echo = FALSE, warning=FALSE}
 p_labour_colored
 
 ```
 
-Analisis income effect (efek pendapatan) digunakan untuk mengetahui besarnya dampak peningkatan permintaan akhir suatu sektor terhadap pendapatan rumah tangga yang dihasilkan dalam perekonomian. Hasil analisis income effect di wilayah BETIBEL tahun 2025 menunjukkan bahwa sektor administrasi pemerintah, pertahanan & jaminan sosial wajib memiliki nilai income effect tertinggi, yaitu sebesar 0,6683, diikuti oleh budidaya rumput laut (0,5757). Artinya, setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor administrasi pemerintah, pertahanan & jaminan sosial wajib akan mendorong peningkatan pendapatan rumah tangga sekitar Rp 668 ribu melalui aktivitas ekonomi yang tercipta dalam perekonomian.
+Analisis *income effect* (efek pendapatan) digunakan untuk mengetahui besarnya dampak peningkatan permintaan akhir suatu sektor terhadap pendapatan rumah tangga yang dihasilkan dalam perekonomian. Hasil analisis *income effect* di wilayah BETIBEL menunjukkan bahwa sektor **`r txt_inc1_nama_b`** memiliki nilai *income effect* tertinggi, yaitu sebesar **`r txt_inc1_val_b`**, diikuti oleh **`r txt_inc2_nama_b`** (**`r txt_inc2_val_b`**) dan **`r txt_inc3_nama_b`** (**`r txt_inc3_val_b`**). Artinya, setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor **`r txt_inc1_nama_b`** akan mendorong peningkatan pendapatan rumah tangga sekitar Rp **`r txt_inc1_ribu_b`** ribu melalui aktivitas ekonomi yang tercipta dalam perekonomian.
 
-Dari 15 sektor dengan nilai income effect tertinggi, terdapat beberapa sektor berbasis lahan yaitu budaiya rumput laut, kakao, unggas, umbi-umbian, sapi/kerbau dan kambing/domba, padi, rotan dan HHBK lainnya. Hal ini menunjukkan bahwa berdasarkan struktur perekonomian BETIBEL tahun 2025, sektor berbasis lahan di BETIBEL memiliki peran yang relatif besar dalam menghasilkan pendapatan rumah tangga.
+Dari 15 sektor dengan nilai *income effect* tertinggi, **`r txt_lahan_inc_b`**. `r txt_kesimpulan_inc_b`
 
 ```{r, income-multiplier, echo = FALSE, warning=FALSE}
 p_income_colored
 
 ```
 
-Analisis import effect (efek kebocoran impor) digunakan untuk mengetahui besarnya kebutuhan input impor yang timbul akibat peningkatan permintaan akhir pada suatu sektor. Indikator ini menunjukkan seberapa besar bagian dari tambahan permintaan akhir yang harus dipenuhi melalui input dari luar wilayah, sehingga semakin tinggi nilai import effect, semakin besar pula potensi kebocoran ekonomi melalui impor.
+Analisis *import effect* (efek kebocoran impor) digunakan untuk mengetahui besarnya kebutuhan input impor yang timbul akibat peningkatan permintaan akhir pada suatu sektor. Indikator ini menunjukkan seberapa besar bagian dari tambahan permintaan akhir yang harus dipenuhi melalui input dari luar wilayah, sehingga semakin tinggi nilai *import effect*, semakin besar pula potensi kebocoran ekonomi melalui impor.
 
-Hasil analisis import effect di wilayah BETIBEL tahun 2025 menunjukkan bahwa sektor pengolahan kakao memiliki nilai import effect tertinggi, yaitu sebesar 0,6392, diikuti oleh pengadaan listrik, gas & air bersih (0,4975), serta pengolahan dan kerajinan rotan (0,3618). Untuk sektor pengolahan kakao yang tertinggi memiliki arti, setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor pengolahan kakao akan memunculkan kebutuhan input impor sekitar Rp639 ribu. Dengan demikian, relatif tingginya nilai import effect pada sektor tersebut menunjukkan bahwa aktivitas produksinya masih memiliki ketergantungan yang cukup besar terhadap input yang berasal dari luar wilayah BETIBEL.
+Hasil analisis *import effect* di wilayah BETIBEL menunjukkan bahwa sektor **`r txt_imp1_nama_b`** memiliki nilai *import effect* tertinggi, yaitu sebesar **`r txt_imp1_val_b`**, diikuti oleh **`r txt_imp2_nama_b`** (**`r txt_imp2_val_b`**), serta **`r txt_imp3_nama_b`** (**`r txt_imp3_val_b`**). Untuk sektor **`r txt_imp1_nama_b`** yang tertinggi memiliki arti, setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor tersebut akan memunculkan kebutuhan input impor sekitar Rp **`r txt_imp1_ribu_b`** ribu. Dengan demikian, relatif tingginya nilai *import effect* pada sektor tersebut menunjukkan bahwa aktivitas produksinya masih memiliki ketergantungan yang cukup besar terhadap input yang berasal dari luar wilayah BETIBEL.
 
-Dari 15 sektor dengan nilai import effect tertinggi, tidak terdapat sektor berbasis lahan. Hal ini menunjukkan bahwa sektor berbasis lahan di BETIBEL relatif memiliki kebutuhan input impor yang lebih rendah dibandingkan sektor-sektor lainnya. Kondisi tersebut dapat menjadi indikasi bahwa pengembangan sektor berbasis lahan berpotensi menghasilkan kebocoran impor yang relatif lebih kecil.
+Dari 15 sektor dengan nilai *import effect* tertinggi, **`r txt_lahan_imp_b`**. Hal ini menunjukkan bahwa sektor berbasis lahan di BETIBEL relatif memiliki kebutuhan input impor yang lebih rendah dibandingkan sektor-sektor lainnya. Kondisi tersebut dapat menjadi indikasi bahwa pengembangan sektor berbasis lahan berpotensi menghasilkan kebocoran impor yang relatif lebih kecil.
 
 ```{r, import-multiplier, echo = FALSE, warning=FALSE}
 p_import_colored
