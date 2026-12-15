@@ -923,6 +923,7 @@ p_output_colored <- ggplot(top15_output_lahan, aes(x = reorder(nama_Sektor, Outp
   theme_minimal() +
   theme(
     plot.title = element_text(face = "bold", size = 12, color = "#E65100"),
+    plot.title.position = "plot",
     axis.text.y = element_text(size = 8.5),
     legend.position = "bottom"
   )
@@ -948,6 +949,7 @@ p_income_colored <- ggplot(top15_income_lahan, aes(x = reorder(nama_Sektor, Inco
   theme_minimal() +
   theme(
     plot.title = element_text(face = "bold", size = 12, color = "#4E342E"),
+    plot.title.position = "plot",
     axis.text.y = element_text(size = 8.5),
     legend.position = "bottom"
   )
@@ -973,6 +975,7 @@ p_labour_colored <- ggplot(top15_labour_lahan, aes(x = reorder(nama_Sektor, Labo
   theme_minimal() +
   theme(
     plot.title = element_text(face = "bold", size = 12, color = "#0D47A1"),
+    plot.title.position = "plot",
     axis.text.y = element_text(size = 8.5),
     legend.position = "bottom"
   )
@@ -998,6 +1001,7 @@ p_import_colored <- ggplot(top15_import_lahan, aes(x = reorder(nama_Sektor, Impo
   theme_minimal() +
   theme(
     plot.title = element_text(face = "bold", size = 12, color = "#B71C1C"),
+    plot.title.position = "plot",
     axis.text.y = element_text(size = 8.5),
     legend.position = "bottom"
   )
